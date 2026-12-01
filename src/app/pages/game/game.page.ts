@@ -288,7 +288,8 @@ export class GamePage implements OnDestroy {
     try {
       const q = this.quiz();
       const seen = q && q.gameMode === 'SOLO'
-        ? { expectedPriceCredits: q.ticketPriceCredits, expectedPrizeHtg: q.soloPrizeHtg ?? null, expectedQuestions: q.questionsPerGame }
+        ? { expectedPriceCredits: q.ticketPriceCredits, expectedPrizeHtg: q.soloPrizeHtg ?? null, expectedQuestions: q.questionsPerGame,
+            expectedQuestionSeconds: q.questionDurationSeconds }
         : undefined;
       const game = await firstValueFrom(this.apiService.startGame(this.quizId, seen));
       this.game.set(game);
@@ -311,7 +312,7 @@ export class GamePage implements OnDestroy {
         this.termsOpen.set(true);
         return;
       }
-      // Prix, prime ou nombre de questions changes depuis l'ouverture de l'ecran : rien n'a
+      // Prix, prime, nombre de questions ou temps par question changes depuis l'ouverture de l'ecran : rien n'a
       // ete debite. On affiche les nouvelles valeurs, le joueur relance s'il est d'accord.
       if (errorCode(e) === 'SOLO_TERMS_CHANGED') {
         try {

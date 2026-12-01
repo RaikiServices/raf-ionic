@@ -206,11 +206,12 @@ export class ApiService {
   // --- Parties -----------------------------------------------------------------
 
   /**
-   * Solo : {@code seen} = prix, prime et nombre de questions affiches au joueur. S'ils ont
+   * Solo : {@code seen} = prix, prime, nombre de questions et temps par question affiches au joueur. S'ils ont
    * change entre-temps, le serveur refuse (SOLO_TERMS_CHANGED) sans rien debiter.
    */
   startGame(quizId: number,
-    seen?: { expectedPriceCredits: number; expectedPrizeHtg: number | null; expectedQuestions: number }): Observable<GameStart> {
+    seen?: { expectedPriceCredits: number; expectedPrizeHtg: number | null; expectedQuestions: number;
+      expectedQuestionSeconds: number }): Observable<GameStart> {
     return this.http.post<GameStart>(api('/game/start'), { quizId, ...(seen ?? {}) });
   }
 

@@ -851,7 +851,7 @@ export const HT: Record<string, string> = {
   "M’entraîner gratuitement": "Antrene m gratis",
   "Presque !": "Prèske !",
   "Il fallait un sans-faute pour gagner. Ta partie compte quand même pour ton XP et tes missions. Reviens demain pour retenter ce sujet, ou entraîne-toi gratuitement !": "Se te pou fè yon san fot pou genyen. Pati ou a konte kanmenm pou XP ou ak misyon ou. Tounen demen pou eseye sijè sa a ankò, oswa antrene w gratis !",
-  "Les règles de ce quiz viennent de changer : vérifie le prix, la prime et le nombre de questions ci-dessus. Rien n’a été débité.": "Règ quiz sa a fèk chanje : verifye pri a, prim lan ak kantite kesyon yo anlè a. Nou pa retire anyen nan kont ou.",
+  "Les règles de ce quiz viennent de changer : vérifie le prix, la prime, le nombre de questions et le temps par question ci-dessus. Rien n’a été débité.": "Règ quiz sa a fèk chanje : verifye pri a, prim lan, kantite kesyon yo ak tan pou chak kesyon anlè a. Nou pa retire anyen nan kont ou.",
   "Quatre onglets": "Kat onglè",
   "Actualité : ta progression et les nouvelles. Entraînement : des parties gratuites pour apprendre. En groupe : les quiz avec classement. Solo : un sans-faute et tu gagnes le prix.": "Nouvèl : pwogrè ou ak nouvèl yo. Antrennman : pati gratis pou aprann. An gwoup : quiz ak klasman. Solo : yon san fot epi ou genyen pri a.",
   "Commence ici": "Kòmanse la a",
