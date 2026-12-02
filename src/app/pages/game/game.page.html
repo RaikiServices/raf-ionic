@@ -33,6 +33,7 @@
           <div class="intro slide-up">
             <raf-icon class="float" [name]="solo() ? 'flame' : 'trophy'" [size]="96" />
             <h1 class="title-stroke">{{ q.title }}</h1>
+            <raf-community class="center" type="quiz" [targetId]="q.id" [title]="q.title" />
             <section class="panel panel-with-ribbon">
               <div class="ribbon purple">{{ (solo() ? 'Défi solo' : 'Prêt ?') | t }}</div>
               <ul class="rules">

@@ -3,7 +3,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/errors';
-import { NewsItem, PlayerStats, Progress } from '../../core/models';
+import { CommunitySummary, NewsItem, PlayerStats, Progress } from '../../core/models';
+import { CommunityComponent } from '../../ui/community.component';
 import { IconComponent } from '../../ui/icon.component';
 import { DatePipe, NumPipe } from '../../ui/pipes';
 import { TPipe } from '../../core/i18n';
@@ -21,7 +22,7 @@ const PAGE_SIZE = 10;
  */
 @Component({
   selector: 'raf-news-tab',
-  imports: [TPipe, IconComponent, NumPipe, DatePipe, ProgressCardComponent],
+  imports: [TPipe, IconComponent, NumPipe, DatePipe, ProgressCardComponent, CommunityComponent],
   template: `
     @if (progress(); as p) {
       @if (p.totalXp === 0) {
@@ -150,6 +151,7 @@ const PAGE_SIZE = 10;
                   {{ (expanded().has(n.id) ? 'Réduire' : 'Lire la suite') | t }}
                 </button>
               }
+              <raf-community type="news" [targetId]="n.id" [title]="n.title" [initial]="summaries().get(n.id) ?? null" />
             </div>
           </article>
         }
@@ -323,6 +325,8 @@ export class NewsTabComponent implements OnInit {
   protected readonly hasMore = signal(false);
   protected readonly loadingMore = signal(false);
   protected readonly expanded = signal<Set<number>>(new Set());
+  /** J'aime et commentaires des actualites affichees, charges en lot. */
+  protected readonly summaries = signal<Map<number, CommunitySummary>>(new Map());
   private page = 0;
 
   ngOnInit(): void {
@@ -350,6 +354,7 @@ export class NewsTabComponent implements OnInit {
           this.page = 0;
           this.news.set(page.content);
           this.hasMore.set(!page.last);
+          void this.loadSummaries(page.content, true);
         })
         .catch((e) => {
           if (!this.news()) {
@@ -366,10 +371,28 @@ export class NewsTabComponent implements OnInit {
       this.page++;
       this.news.update((current) => [...(current ?? []), ...page.content]);
       this.hasMore.set(!page.last);
+      void this.loadSummaries(page.content, false);
     } catch {
       // Le bouton reste affiche : le joueur peut reessayer.
     } finally {
       this.loadingMore.set(false);
+    }
+  }
+
+  /** Sans reponse (reseau, fonction coupee) : pas de barre, le fil reste lisible. */
+  private async loadSummaries(items: NewsItem[], replace: boolean): Promise<void> {
+    if (!items.length) {
+      return;
+    }
+    try {
+      const list = await firstValueFrom(this.apiService.communitySummaries('news', items.map((n) => n.id)));
+      this.summaries.update((current) => {
+        const next = replace ? new Map<number, CommunitySummary>() : new Map(current);
+        list.forEach((s) => next.set(s.id, s));
+        return next;
+      });
+    } catch {
+      // Rien a afficher.
     }
   }
 

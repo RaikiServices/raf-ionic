@@ -33,6 +33,7 @@ import {
   themeGradient,
   totalPrizesHtg,
 } from '../../core/quiz-rules';
+import { CommunityComponent } from '../../ui/community.component';
 import { IconComponent } from '../../ui/icon.component';
 import { InstagramCardComponent } from '../../ui/instagram-card.component';
 import { closeModal } from '../../ui/modal';
@@ -56,6 +57,7 @@ import { TPipe, t } from '../../core/i18n';
     NumPipe,
     HtgPipe,
     TPipe,
+    CommunityComponent,
   ],
   templateUrl: './quiz-detail.page.html',
   styleUrl: './quiz-detail.page.scss',

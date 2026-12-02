@@ -4,6 +4,9 @@ import { Observable } from 'rxjs';
 
 import { api } from './api-url';
 import {
+  CommunityComment,
+  CommunitySummary,
+  CommunityType,
   AppConfig,
   AppNotification,
   Category,
@@ -75,6 +78,50 @@ export class ApiService {
   /** Actualites publiees, epinglees d'abord. */
   news(page = 0, size = 10): Observable<Page<NewsItem>> {
     return this.http.get<Page<NewsItem>>(api('/news'), { params: paging(page, size) });
+  }
+
+  // --- Communaute (j'aime et commentaires) -------------------------------------
+
+  communitySummary(type: CommunityType, id: number): Observable<CommunitySummary> {
+    return this.http.get<CommunitySummary>(api(`/community/${type}/${id}`));
+  }
+
+  /** Etat de plusieurs elements ; les elements invisibles sont ignores. */
+  communitySummaries(type: CommunityType, ids: number[]): Observable<CommunitySummary[]> {
+    return this.http.get<CommunitySummary[]>(api(`/community/${type}/summaries`),
+      { params: new HttpParams().set('ids', ids.join(',')) });
+  }
+
+  like(type: CommunityType, id: number, on: boolean): Observable<CommunitySummary> {
+    const url = api(`/community/${type}/${id}/like`);
+    return on ? this.http.post<CommunitySummary>(url, {}) : this.http.delete<CommunitySummary>(url);
+  }
+
+  comments(type: CommunityType, id: number, page = 0, size = 20): Observable<Page<CommunityComment>> {
+    return this.http.get<Page<CommunityComment>>(api(`/community/${type}/${id}/comments`), { params: paging(page, size) });
+  }
+
+  replies(commentId: number, page = 0, size = 50): Observable<Page<CommunityComment>> {
+    return this.http.get<Page<CommunityComment>>(api(`/community/comments/${commentId}/replies`),
+      { params: paging(page, size) });
+  }
+
+  postComment(type: CommunityType, id: number, body: string, parentId: number | null): Observable<CommunityComment> {
+    return this.http.post<CommunityComment>(api(`/community/${type}/${id}/comments`), { body, parentId });
+  }
+
+  editComment(commentId: number, body: string): Observable<CommunityComment> {
+    return this.http.put<CommunityComment>(api(`/community/comments/${commentId}`), { body });
+  }
+
+  deleteComment(commentId: number): Observable<unknown> {
+    return this.http.delete(api(`/community/comments/${commentId}`));
+  }
+
+  likeComment(commentId: number, on: boolean): Observable<{ likeCount: number; liked: boolean }> {
+    const url = api(`/community/comments/${commentId}/like`);
+    return on ? this.http.post<{ likeCount: number; liked: boolean }>(url, {})
+      : this.http.delete<{ likeCount: number; liked: boolean }>(url);
   }
 
   /** Lien d'inscription a partager, avec ce joueur pour parrain. */

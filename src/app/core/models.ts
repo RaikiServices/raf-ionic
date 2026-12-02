@@ -691,3 +691,42 @@ export interface PracticeAnswerResult {
   explanation: string | null;
   session: PracticeSession;
 }
+
+// --- Communaute (j'aime et commentaires) ------------------------------------------
+
+export type CommunityType = 'news' | 'quiz';
+export type CommentsState = 'OPEN' | 'LOCKED' | 'CLOSED';
+/** Pourquoi le joueur ne peut pas commenter ici (null : il peut). */
+export type CommentBlock = 'CLOSED' | 'LOCKED' | 'CONTACT_UNVERIFIED' | 'BANNED';
+
+export interface CommunitySummary {
+  type: 'NEWS' | 'QUIZ';
+  id: number;
+  likesEnabled: boolean;
+  likeCount: number;
+  liked: boolean;
+  commentsState: CommentsState;
+  commentCount: number;
+  commentBlock: CommentBlock | null;
+  bannedUntil: string | null;
+  maxLength: number;
+}
+
+export interface CommunityComment {
+  id: number;
+  parentId: number | null;
+  author: string;
+  official: boolean;
+  mine: boolean;
+  body: string;
+  /** PENDING et HIDDEN ne sont renvoyes qu'a l'auteur. */
+  status: 'VISIBLE' | 'PENDING' | 'HIDDEN' | 'DELETED';
+  pinned: boolean;
+  edited: boolean;
+  createdAt: string;
+  likeCount: number;
+  liked: boolean;
+  replyCount: number;
+  /** Apercu des premieres reponses (commentaire principal seulement). */
+  replies: CommunityComment[] | null;
+}

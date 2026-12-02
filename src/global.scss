@@ -914,6 +914,14 @@ ion-modal.raf-popup {
   }
 }
 
+// Feuille du bas (commentaires) : glisse depuis le bas, poignee pour fermer.
+ion-modal.raf-sheet {
+  --border-radius: 26px 26px 0 0;
+  --background: var(--raf-p50);
+  --backdrop-opacity: 0.45;
+  --width: min(100vw, 560px);
+}
+
 .popup-close {
   position: absolute;
   top: -14px;

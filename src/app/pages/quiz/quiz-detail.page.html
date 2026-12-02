@@ -27,6 +27,7 @@
       @if (q.themeLabel) {
         <div class="theme">{{ q.themeLabel }}</div>
       }
+      <raf-community class="center" type="quiz" [targetId]="q.id" [title]="q.title" />
 
       <!-- Etat et compte a rebours -->
       <section class="glass status-box slide-up">

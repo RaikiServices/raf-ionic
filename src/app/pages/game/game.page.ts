@@ -13,6 +13,7 @@ import { ProgressGainComponent } from '../../ui/progress-gain.component';
 import { PlayerStateService } from '../../core/player-state.service';
 import { SoundService } from '../../core/sound.service';
 import { storage } from '../../core/storage';
+import { CommunityComponent } from '../../ui/community.component';
 import { IconComponent } from '../../ui/icon.component';
 import { InstagramCardComponent } from '../../ui/instagram-card.component';
 import { closeModal } from '../../ui/modal';
@@ -65,7 +66,7 @@ const MISSED_FLASH_MS = 700;
  */
 @Component({
   selector: 'raf-game',
-  imports: [TPipe, IonContent, IonIcon, IonModal, IconComponent, InstagramCardComponent, NumPipe, ProgressGainComponent],
+  imports: [TPipe, IonContent, IonIcon, IonModal, IconComponent, InstagramCardComponent, NumPipe, ProgressGainComponent, CommunityComponent],
   templateUrl: './game.page.html',
   styleUrl: './game.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

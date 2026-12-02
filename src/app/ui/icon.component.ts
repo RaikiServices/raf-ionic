@@ -85,6 +85,20 @@ const ICONS: Record<string, string> = {
     <path d="M19 40a5 5 0 0 0 10 0" fill="url(#g-orange)" stroke="#8f5d00" stroke-width="3"/>
     <ellipse cx="18" cy="20" rx="2.5" ry="5" fill="#fff" opacity=".55"/>`,
 
+  heart: `
+    <path d="M24 41S6 30.5 6 17.5A9.5 9.5 0 0 1 24 13a9.5 9.5 0 0 1 18 4.5C42 30.5 24 41 24 41z" fill="url(#g-red)" stroke="#8a0d1f" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="15" cy="17" rx="3" ry="4.5" fill="#fff" opacity=".55" transform="rotate(-30 15 17)"/>`,
+
+  'heart-empty': `
+    <path d="M24 41S6 30.5 6 17.5A9.5 9.5 0 0 1 24 13a9.5 9.5 0 0 1 18 4.5C42 30.5 24 41 24 41z" fill="#fff" stroke="#b5162c" stroke-width="3" stroke-linejoin="round"/>`,
+
+  comment: `
+    <path d="M8 9h32a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H22l-9 7v-7H8a3 3 0 0 1-3-3V12a3 3 0 0 1 3-3z" fill="url(#g-blue)" stroke="#0d468f" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="16" cy="21.5" r="2.5" fill="#fff"/>
+    <circle cx="24" cy="21.5" r="2.5" fill="#fff"/>
+    <circle cx="32" cy="21.5" r="2.5" fill="#fff"/>
+    <rect x="9" y="12" width="16" height="3" rx="1.5" fill="#fff" opacity=".45"/>`,
+
   user: `
     <circle cx="24" cy="24" r="20" fill="url(#g-blue)" stroke="#0d468f" stroke-width="3"/>
     <circle cx="24" cy="19" r="7" fill="url(#g-cream)" stroke="#0d468f" stroke-width="2.5"/>
