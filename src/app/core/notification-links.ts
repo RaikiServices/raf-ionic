@@ -18,6 +18,9 @@ const ICONS: Partial<Record<NotificationType, string>> = {
   WITHDRAWAL_CLOSED: 'coin',
   WITHDRAWAL_REJECTED: 'cross',
   ANNOUNCEMENT: 'info',
+  COMMENT_REPLY: 'comment',
+  COMMENT_LIKES: 'heart',
+  COMMENT_MODERATION: 'warning',
   ADMIN_RECONCILIATION_ALERT: 'warning',
 };
 
@@ -57,7 +60,11 @@ export function notificationLink(n: AppNotification): string | null {
     case 'WITHDRAWAL_CLOSED':
     case 'WITHDRAWAL_REJECTED':
       return '/portefeuille/retraits';
+    // Commentaires : l'ecran du fil (actualite ou fiche du quiz), donne par le backend.
     case 'ANNOUNCEMENT':
+    case 'COMMENT_REPLY':
+    case 'COMMENT_LIKES':
+    case 'COMMENT_MODERATION':
       return internalPath(data['path']);
     default:
       return null;

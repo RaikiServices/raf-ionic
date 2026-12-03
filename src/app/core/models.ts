@@ -614,6 +614,9 @@ export type NotificationType =
   | 'WITHDRAWAL_CLOSED'
   | 'WITHDRAWAL_REJECTED'
   | 'ANNOUNCEMENT'
+  | 'COMMENT_REPLY'
+  | 'COMMENT_LIKES'
+  | 'COMMENT_MODERATION'
   | 'ADMIN_RECONCILIATION_ALERT';
 
 export interface AppNotification {

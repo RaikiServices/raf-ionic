@@ -940,4 +940,7 @@ export const HT: Record<string, string> = {
   "Les clés et les indices": "Kle yo ak endis yo",
   "Tu vois ici les clés que tu as, celles qui manquent, et les indices quand il y en a.": "Ou wè isit la kle ou genyen, sa ki manke yo, ak endis yo lè genyen.",
   "Le premier joueur qui a toutes les clés gagne la prime, et la chasse se termine.": "Premye jwè ki gen tout kle yo genyen prim nan, epi lachas la fini.",
+  "Reponse a mon commentaire": "Repons sou kòmantè mwen",
+  "J'aime sur mes commentaires": "Moun ki renmen kòmantè mwen",
+  "Moderation de mes commentaires": "Moderasyon kòmantè mwen",
 };
