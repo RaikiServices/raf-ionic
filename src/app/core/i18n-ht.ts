@@ -943,4 +943,7 @@ export const HT: Record<string, string> = {
   "Reponse a mon commentaire": "Repons sou kòmantè mwen",
   "J'aime sur mes commentaires": "Moun ki renmen kòmantè mwen",
   "Moderation de mes commentaires": "Moderasyon kòmantè mwen",
+  "Compte de l’équipe RAF : un code de confirmation vient d’être envoyé à {email}.": "Kont ekip RAF : nou sot voye yon kòd konfimasyon bay {email}.",
+  "Code de confirmation": "Kòd konfimasyon",
+  "Entre le code à 6 chiffres reçu par email.": "Antre kòd 6 chif ou resevwa pa imèl la.",
 };
