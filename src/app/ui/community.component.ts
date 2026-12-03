@@ -180,8 +180,10 @@ const PAGE_SIZE = 20;
     </ion-modal>
   `,
   styles: `
-    :host { display: block; }
-    .bar { display: flex; gap: 8px; margin-top: 10px; }
+    :host { display: block; height: fit-content;}
+    .bar { display: flex; gap: 8px; margin-top: 10px; height: 100%; width: fit-content; padding: 5px 0; 
+      box-shadow: none; border: none; background: none;
+    }
     :host(.center) .bar { justify-content: center; }
     .chip {
       display: inline-flex; align-items: center; gap: 6px;
@@ -191,7 +193,13 @@ const PAGE_SIZE = 20;
       &.on { border-color: #ff8a96; box-shadow: 0 3px 0 #b5162c; color: #8a0d1f; }
       &:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--raf-p300); }
     }
-    .sheet { display: flex; flex-direction: column; height: 100%; background: var(--raf-p50); color: var(--raf-ink); }
+    .btn3d.green.send{ aspect-ratio: 1/1; width: fit-content; height: fit-content; }
+    /*
+     * La feuille s'ouvre au cran 0.92 : Ionic garde la fenetre pleine hauteur et en
+     * pousse 8 % sous le bord de l'ecran. On n'occupe donc que la partie visible, sinon
+     * la zone de saisie (en bas) sort de l'ecran.
+     */
+    .sheet { display: flex; flex-direction: column; height: 92%; max-height: 92dvh; min-height: 0; background: var(--raf-p50); color: var(--raf-ink); }
     .sheet-head {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 18px 16px 10px; border-bottom: 3px solid var(--raf-p200); background: #fff;
@@ -200,7 +208,7 @@ const PAGE_SIZE = 20;
     .sheet-title strong { display: block; font-family: var(--raf-font-display); font-weight: 400; font-size: 21px; }
     .sub { display: block; font-weight: 700; font-size: 13px; color: var(--raf-ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 62vw; }
     .close { width: 40px; height: 40px; border-radius: 12px; border: 3px solid var(--raf-p200); background: #fff; font-size: 18px; font-weight: 900; color: var(--raf-ink); }
-    .sheet-list { flex: 1; overflow-y: auto; padding: 12px 16px; display: grid; align-content: start; gap: 10px; }
+    .sheet-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px; display: grid; align-content: start; gap: 10px; }
     .c-skel { height: 84px; }
     .empty { text-align: center; padding: 24px 8px; font-weight: 800; color: var(--raf-ink-soft); }
     .comment {
@@ -226,18 +234,19 @@ const PAGE_SIZE = 20;
     .replies { margin-top: 8px; padding-left: 12px; border-left: 3px solid var(--raf-p200); display: grid; gap: 8px; }
     .replies .comment { border-width: 2px; }
     .more-replies { margin-top: 6px; background: none; border: none; padding: 0; font-family: inherit; font-weight: 900; font-size: 13px; color: var(--raf-edge-dark); }
-    .composer { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 3px solid var(--raf-p200); background: #fff; }
+    .composer { flex-shrink: 0; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 3px solid var(--raf-p200); background: #fff; }
     .note { margin: 0 0 8px; font-weight: 800; font-size: 14px; color: var(--raf-ink-soft); text-align: center; }
     .replying { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 13px; font-weight: 800; color: var(--raf-ink-soft); }
     .replying button { background: none; border: none; font-family: inherit; font-weight: 900; color: #b5162c; }
-    .compose-row { display: flex; gap: 8px; align-items: flex-end; }
+    .compose-row { display: flex; gap: 8px; align-items: center; min-width: 0; }
+    /* 16 px : en dessous, iOS zoome sur le champ et le fait deborder de l'ecran. */
     textarea {
-      flex: 1; resize: none; border-radius: 16px; border: 3px solid var(--raf-p200); padding: 8px 10px;
-      font-family: inherit; font-weight: 600; font-size: 15px; color: var(--raf-ink); background: var(--raf-p50);
+      flex: 1; min-width: 0; width: 100%; box-sizing: border-box; max-height: 30dvh; resize: none; border-radius: 16px; border: 3px solid var(--raf-p200); padding: 8px 10px;
+      font-family: inherit; font-weight: 600; font-size: 16px; color: var(--raf-ink); background: var(--raf-p50);
       &:focus { outline: none; border-color: var(--raf-p300); }
     }
-    .send { width: 52px; height: 52px; padding: 0; display: grid; place-items: center; }
-    .count { margin-top: 2px; text-align: right; font-size: 11px; font-weight: 800; color: var(--raf-ink-soft); &.near { color: #b5162c; } }
+    .send { flex-shrink: 0; width: 52px; height: 52px; padding: 0; display: grid; place-items: center; }
+    .count { margin-top: 2px; margin-left: 10px; text-align: left; font-size: 11px; font-weight: 800; color: var(--raf-ink-soft); &.near { color: #b5162c; } }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

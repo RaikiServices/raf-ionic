@@ -43,6 +43,9 @@ export interface TokenResponse {
   tokenType: string;
   expiresIn: number;
   user: User;
+  /** Compte du personnel : un code part par email, a valider avec ce jeton (/auth/login/verify). */
+  mfaRequired?: boolean;
+  mfaToken?: string | null;
 }
 
 export interface MessageResponse {

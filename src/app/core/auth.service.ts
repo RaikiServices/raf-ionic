@@ -42,9 +42,26 @@ export class AuthService {
     await this.refresh();
   }
 
-  async login(email: string, password: string): Promise<User> {
+  /**
+   * Connexion. Compte du personnel (admin, moderateur...) : le mot de passe ne suffit
+   * pas, le backend envoie un code par email ; on renvoie alors le jeton a presenter
+   * avec ce code a {@link verifyLoginCode}.
+   */
+  async login(email: string, password: string): Promise<{ user: User } | { mfaToken: string }> {
     const tokens = await firstValueFrom(
       this.http.post<TokenResponse>(api('/auth/login'), { email: email.trim(), password }),
+    );
+    if (tokens.mfaRequired && tokens.mfaToken) {
+      return { mfaToken: tokens.mfaToken };
+    }
+    await this.accept(tokens);
+    return { user: tokens.user };
+  }
+
+  /** Seconde etape de la connexion du personnel : le code recu par email. */
+  async verifyLoginCode(mfaToken: string, code: string): Promise<User> {
+    const tokens = await firstValueFrom(
+      this.http.post<TokenResponse>(api('/auth/login/verify'), { mfaToken, code: code.trim() }),
     );
     await this.accept(tokens);
     return tokens.user;
@@ -52,7 +69,11 @@ export class AuthService {
 
   async register(request: RegisterRequest): Promise<User> {
     await firstValueFrom(this.http.post<User>(api('/auth/register'), request));
-    return this.login(request.email, request.password);
+    const result = await this.login(request.email, request.password);
+    if (!('user' in result)) {
+      throw new Error('Connexion incomplete apres l\'inscription.');
+    }
+    return result.user;
   }
 
   async logout(): Promise<void> {
@@ -114,6 +135,10 @@ export class AuthService {
   }
 
   private async accept(tokens: TokenResponse): Promise<void> {
+    if (!tokens.accessToken || !tokens.refreshToken) {
+      // Jamais de session a moitie ouverte (accueil sans donnees, « Authentification requise »).
+      throw new Error('Reponse de connexion sans jetons.');
+    }
     this.accessToken = tokens.accessToken;
     this.refreshToken = tokens.refreshToken;
     this.user.set(tokens.user);

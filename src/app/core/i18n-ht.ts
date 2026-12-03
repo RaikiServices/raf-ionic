@@ -940,4 +940,7 @@ export const HT: Record<string, string> = {
   "Les clés et les indices": "Kle yo ak endis yo",
   "Tu vois ici les clés que tu as, celles qui manquent, et les indices quand il y en a.": "Ou wè isit la kle ou genyen, sa ki manke yo, ak endis yo lè genyen.",
   "Le premier joueur qui a toutes les clés gagne la prime, et la chasse se termine.": "Premye jwè ki gen tout kle yo genyen prim nan, epi lachas la fini.",
+  "Compte de l’équipe RAF : un code de confirmation vient d’être envoyé à {email}.": "Kont ekip RAF : nou sot voye yon kòd konfimasyon bay {email}.",
+  "Code de confirmation": "Kòd konfimasyon",
+  "Entre le code à 6 chiffres reçu par email.": "Antre kòd 6 chif ou resevwa pa imèl la.",
 };
