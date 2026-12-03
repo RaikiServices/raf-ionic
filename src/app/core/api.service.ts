@@ -7,6 +7,7 @@ import {
   CommunityComment,
   CommunitySummary,
   CommunityType,
+  ReportReason,
   AppConfig,
   AppNotification,
   Category,
@@ -116,6 +117,10 @@ export class ApiService {
 
   deleteComment(commentId: number): Observable<unknown> {
     return this.http.delete(api(`/community/comments/${commentId}`));
+  }
+
+  reportComment(commentId: number, reason: ReportReason): Observable<unknown> {
+    return this.http.post(api(`/community/comments/${commentId}/report`), { reason });
   }
 
   likeComment(commentId: number, on: boolean): Observable<{ likeCount: number; liked: boolean }> {

@@ -903,4 +903,13 @@ export const HT: Record<string, string> = {
   "Ton commentaire sera visible après validation par l’équipe.": "Kòmantè ou ap parèt apre ekip la valide l.",
   "Supprimer ce commentaire ?": "Efase kòmantè sa a ?",
   "Ses réponses disparaîtront aussi.": "Repons li yo ap disparèt tou.",
+  "Signaler": "Siyale",
+  "Signalé": "Siyale deja",
+  "Signaler ce commentaire ?": "Siyale kòmantè sa a ?",
+  "Insulte ou harcèlement": "Joure oswa pèsekisyon",
+  "Spam ou publicité": "Spam oswa piblisite",
+  "Arnaque": "Magouy",
+  "Contenu sexuel": "Kontni seksyèl",
+  "Autre raison": "Lòt rezon",
+  "Merci, l’équipe RAF va regarder ce commentaire.": "Mèsi, ekip RAF la pral gade kòmantè sa a.",
 };

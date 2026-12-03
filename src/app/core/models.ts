@@ -712,6 +712,8 @@ export interface CommunitySummary {
   maxLength: number;
 }
 
+export type ReportReason = 'INSULT' | 'SPAM' | 'SCAM' | 'SEXUAL' | 'OTHER';
+
 export interface CommunityComment {
   id: number;
   parentId: number | null;
@@ -727,6 +729,8 @@ export interface CommunityComment {
   likeCount: number;
   liked: boolean;
   replyCount: number;
+  /** Deja signale par ce joueur. */
+  reported: boolean;
   /** Apercu des premieres reponses (commentaire principal seulement). */
   replies: CommunityComment[] | null;
 }

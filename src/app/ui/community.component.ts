@@ -8,7 +8,7 @@ import { ApiService } from '../core/api.service';
 import { errorCode } from '../core/errors';
 import { FeedbackService } from '../core/feedback.service';
 import { TPipe, t } from '../core/i18n';
-import { CommunityComment, CommunitySummary, CommunityType } from '../core/models';
+import { CommunityComment, CommunitySummary, CommunityType, ReportReason } from '../core/models';
 import { IconComponent } from './icon.component';
 import { AgoPipe, DateTimePipe } from './pipes';
 import { closeModal } from './modal';
@@ -152,6 +152,11 @@ const PAGE_SIZE = 20;
               }
               @if (c.mine && !block() && c.status !== 'HIDDEN') {
                 <button type="button" class="mini" (click)="startEdit(c)">{{ 'Modifier' | t }}</button>
+              }
+              @if (!c.mine && !c.official && c.status === 'VISIBLE') {
+                <button type="button" class="mini" [disabled]="c.reported" (click)="report(c)">
+                  {{ (c.reported ? 'Signalé' : 'Signaler') | t }}
+                </button>
               }
               @if (c.mine) {
                 <button type="button" class="mini danger" (click)="remove(c)">{{ 'Supprimer' | t }}</button>
@@ -389,6 +394,14 @@ export class CommunityComponent {
       if (editing) {
         const updated = await firstValueFrom(this.api.editComment(editing.id, body));
         this.patch(editing.id, (c) => ({ ...c, body: updated.body, edited: updated.edited, status: updated.status }));
+        if (editing.status === 'VISIBLE' && updated.status === 'PENDING') {
+          void this.feedback.toast(t('Ton commentaire sera visible après validation par l’équipe.'));
+          const s = this.summary();
+          if (s) {
+            const gone = 1 + (editing.parentId === null ? editing.replyCount : 0);
+            this.setSummary({ ...s, commentCount: Math.max(0, s.commentCount - gone) });
+          }
+        }
         this.editing.set(null);
       } else {
         const parent = this.replyTo();
@@ -430,6 +443,40 @@ export class CommunityComponent {
       this.patch(c.id, (x) => ({ ...x, liked: c.liked, likeCount: c.likeCount }));
       void this.feedback.error(e);
     }
+  }
+
+  protected async report(c: CommunityComment): Promise<void> {
+    const reason = await this.askReason();
+    if (!reason) {
+      return;
+    }
+    try {
+      await firstValueFrom(this.api.reportComment(c.id, reason));
+      this.patch(c.id, (x) => ({ ...x, reported: true }));
+      void this.feedback.toast(t('Merci, l’équipe RAF va regarder ce commentaire.'));
+    } catch (e) {
+      void this.feedback.error(e);
+    }
+  }
+
+  private async askReason(): Promise<ReportReason | null> {
+    const alert = await this.alerts.create({
+      header: t('Signaler ce commentaire ?'),
+      inputs: [
+        { type: 'radio', label: t('Insulte ou harcèlement'), value: 'INSULT', checked: true },
+        { type: 'radio', label: t('Spam ou publicité'), value: 'SPAM' },
+        { type: 'radio', label: t('Arnaque'), value: 'SCAM' },
+        { type: 'radio', label: t('Contenu sexuel'), value: 'SEXUAL' },
+        { type: 'radio', label: t('Autre raison'), value: 'OTHER' },
+      ],
+      buttons: [
+        { text: t('Annuler'), role: 'cancel' },
+        { text: t('Signaler'), role: 'confirm' },
+      ],
+    });
+    await alert.present();
+    const { role, data } = await alert.onDidDismiss();
+    return role === 'confirm' ? (data?.values as ReportReason) ?? null : null;
   }
 
   protected async remove(c: CommunityComment): Promise<void> {
