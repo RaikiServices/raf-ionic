@@ -71,6 +71,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/progress/progress.page').then((m) => m.ProgressPage),
   },
   {
+    path: 'chasse',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/bounty/bounty.page').then((m) => m.BountyPage),
+  },
+  {
     path: 'quiz/:id/classement-solo',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/quiz/solo-leaderboard.page').then((m) => m.SoloLeaderboardPage),

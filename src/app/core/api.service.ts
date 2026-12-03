@@ -26,6 +26,7 @@ import {
   Leaderboard,
   SoloLeaderboard,
   MessageResponse,
+  Hunt,
   NewsItem,
   NotificationPreference,
   Page,
@@ -74,6 +75,11 @@ export class ApiService {
   /** Statistiques personnelles (onglet Actualite). */
   myStats(): Observable<PlayerStats> {
     return this.http.get<PlayerStats>(api('/me/stats'));
+  }
+
+  /** La Chasse aux Cles : prime, cles, classement, tableau d'honneur. */
+  hunt(): Observable<Hunt> {
+    return this.http.get<Hunt>(api('/bounty'));
   }
 
   /** Actualites publiees, epinglees d'abord. */

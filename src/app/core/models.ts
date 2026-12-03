@@ -292,6 +292,50 @@ export interface GameResult {
   prizeHtg: number | null;
   /** Solo : credits rendus pour une seule erreur ; null sans cashback. */
   cashbackCredits?: number | null;
+  /** Cle de la chasse gagnee par cette partie ; null sinon. */
+  keyFound?: KeyFound | null;
+}
+
+export interface KeyFound {
+  position: number;
+  name: string;
+  color: string;
+  myKeys: number;
+  totalKeys: number;
+  wonBounty: boolean;
+  amountHtg: number;
+}
+
+/** La Chasse aux Cles : jamais le quiz ou se cache une cle. */
+export interface Hunt {
+  name: string;
+  subtitle: string;
+  bounty: HuntBounty | null;
+  leaderboard: HuntRank[];
+  me: HuntRank | null;
+  hallOfFame: { id: number; winnerName: string; amountHtg: number; keys: number; wonAt: string }[];
+}
+
+export interface HuntBounty {
+  id: number;
+  amountHtg: number;
+  status: 'RUNNING' | 'WON';
+  inOrder: boolean;
+  startedAt: string;
+  finishedAt: string | null;
+  winnerName: string | null;
+  players: number;
+  myKeys: number;
+  keys: { position: number; name: string; color: string; hint: string | null; foundByMe: boolean; foundCount: number }[];
+}
+
+export interface HuntRank {
+  rank: number;
+  displayName: string;
+  keys: number;
+  positions: number[];
+  lastFoundAt: string;
+  me: boolean;
 }
 
 /** Resultat d'une question au corrige : jamais l'enonce ni la bonne reponse. */

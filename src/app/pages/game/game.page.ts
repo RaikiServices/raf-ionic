@@ -14,6 +14,7 @@ import { PlayerStateService } from '../../core/player-state.service';
 import { SoundService } from '../../core/sound.service';
 import { storage } from '../../core/storage';
 import { CommunityComponent } from '../../ui/community.component';
+import { KeyMedalComponent } from '../../ui/key-medal.component';
 import { IconComponent } from '../../ui/icon.component';
 import { InstagramCardComponent } from '../../ui/instagram-card.component';
 import { closeModal } from '../../ui/modal';
@@ -66,7 +67,7 @@ const MISSED_FLASH_MS = 700;
  */
 @Component({
   selector: 'raf-game',
-  imports: [TPipe, IonContent, IonIcon, IonModal, IconComponent, InstagramCardComponent, NumPipe, ProgressGainComponent, CommunityComponent],
+  imports: [TPipe, IonContent, IonIcon, IonModal, IconComponent, InstagramCardComponent, NumPipe, ProgressGainComponent, CommunityComponent, KeyMedalComponent],
   templateUrl: './game.page.html',
   styleUrl: './game.page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -668,6 +669,12 @@ export class GamePage implements OnDestroy {
     this.stopTimer();
     await closeModal(this.quitOpen, this.quitModal());
     void this.nav.navigateBack(this.backUrl());
+  }
+
+  /** Apres une cle trouvee : la partie est finie, retour sur l'Actualite ensuite. */
+  protected openHunt(): void {
+    this.stopTimer();
+    void this.nav.navigateRoot('/chasse');
   }
 
   protected async goTopUp(): Promise<void> {

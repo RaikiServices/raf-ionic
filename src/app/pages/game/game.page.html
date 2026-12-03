@@ -194,6 +194,18 @@
                 } @else {
                   <p class="note">{{ 'Il fallait un sans-faute pour gagner. Ta partie compte quand même pour ton XP et tes missions. Reviens demain pour retenter ce sujet, ou entraîne-toi gratuitement !' | t }}</p>
                 }
+                @if (r.keyFound; as k) {
+                  <div class="key-found pop-in">
+                    <raf-key-medal class="float" [color]="k.color" [label]="k.name" [size]="96" />
+                    <strong>{{ 'Tu as trouvé la clé « {nom} » !' | t: { nom: k.name } }}</strong>
+                    @if (k.wonBounty) {
+                      <span>{{ 'Tu as toutes les clés : tu remportes la prime de {n} HTG !' | t: { n: k.amountHtg } }}</span>
+                    } @else {
+                      <span>{{ 'Tes clés : {n}/{total}' | t: { n: k.myKeys, total: k.totalKeys } }}</span>
+                    }
+                    <button class="btn3d block" type="button" (click)="openHunt()">{{ 'Voir la chasse' | t }}</button>
+                  </div>
+                }
                 <div class="result-actions">
                   <button class="btn3d blue" type="button" (click)="leave()">{{ 'Autres sujets' | t }}</button>
                 </div>

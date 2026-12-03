@@ -3,13 +3,15 @@ import { firstValueFrom } from 'rxjs';
 
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/errors';
-import { CommunitySummary, NewsItem, PlayerStats, Progress } from '../../core/models';
+import { CommunitySummary, Hunt, NewsItem, PlayerStats, Progress } from '../../core/models';
 import { CommunityComponent } from '../../ui/community.component';
 import { IconComponent } from '../../ui/icon.component';
 import { DatePipe, NumPipe } from '../../ui/pipes';
 import { TPipe } from '../../core/i18n';
 import { Router } from '@angular/router';
 import { ProgressCardComponent } from '../../ui/progress-card.component';
+
+import { BountyCardComponent } from './bounty-card.component';
 
 const PAGE_SIZE = 10;
 
@@ -22,7 +24,7 @@ const PAGE_SIZE = 10;
  */
 @Component({
   selector: 'raf-news-tab',
-  imports: [TPipe, IconComponent, NumPipe, DatePipe, ProgressCardComponent, CommunityComponent],
+  imports: [TPipe, IconComponent, NumPipe, DatePipe, ProgressCardComponent, CommunityComponent, BountyCardComponent],
   template: `
     @if (progress(); as p) {
       @if (p.totalXp === 0) {
@@ -38,6 +40,9 @@ const PAGE_SIZE = 10;
         </section>
       }
       <raf-progress-card [progress]="p" />
+    }
+    @if (hunt(); as h) {
+      <raf-bounty-card [hunt]="h" />
     }
     <section class="panel panel-with-ribbon stats">
       <div class="ribbon purple">{{ 'Mes stats' | t }}</div>
@@ -318,6 +323,7 @@ export class NewsTabComponent implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly progress = signal<Progress | null>(null);
+  protected readonly hunt = signal<Hunt | null>(null);
   protected readonly stats = signal<PlayerStats | null>(null);
   protected readonly statsError = signal(false);
   protected readonly news = signal<NewsItem[] | null>(null);
@@ -345,6 +351,9 @@ export class NewsTabComponent implements OnInit {
     await Promise.all([
       firstValueFrom(this.apiService.progress())
         .then((p) => this.progress.set(p))
+        .catch(() => undefined),
+      firstValueFrom(this.apiService.hunt())
+        .then((h) => this.hunt.set(h))
         .catch(() => undefined),
       firstValueFrom(this.apiService.myStats())
         .then((s) => this.stats.set(s))

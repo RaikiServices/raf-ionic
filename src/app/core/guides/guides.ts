@@ -11,7 +11,7 @@
  * Les boutons cites entre « » sont ceux de l'ecran, en francais ici.
  */
 
-export type GuideId = 'demarrage' | 'progresser' | 'recharger' | 'retirer' | 'jouer' | 'compte';
+export type GuideId = 'demarrage' | 'chasse' | 'progresser' | 'recharger' | 'retirer' | 'jouer' | 'compte';
 
 export interface GuideStep {
   route?: string;
@@ -301,6 +301,32 @@ export const GUIDES: Guide[] = [
         element: 'tab-tickets',
         title: 'Tes tickets',
         text: 'Retrouve ici les quiz où tu as un ticket à jouer, et ton historique.',
+        side: 'top',
+      },
+    ],
+  },
+  {
+    id: 'chasse',
+    icon: 'key',
+    title: 'La Chasse aux Clés',
+    summary: 'Trouve les clés cachées dans les quiz solo et gagne la prime.',
+    steps: [
+      {
+        route: '/chasse',
+        ready: 'bounty',
+        title: 'Des clés sont cachées',
+        text: 'Chaque clé est dans un quiz solo, mais rien ne dit lequel. Fais un sans-faute dans une partie payante : s’il y a une clé, elle est à toi.',
+      },
+      {
+        element: 'bounty-keys',
+        title: 'Les clés et les indices',
+        text: 'Tu vois ici les clés que tu as, celles qui manquent, et les indices quand il y en a.',
+        side: 'top',
+      },
+      {
+        element: 'bounty-board',
+        title: 'Le classement',
+        text: 'Le premier joueur qui a toutes les clés gagne la prime, et la chasse se termine.',
         side: 'top',
       },
     ],

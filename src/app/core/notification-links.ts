@@ -42,8 +42,12 @@ export function notificationLink(n: AppNotification): string | null {
     case 'SOLO_QUIZ_OPENED':
     case 'GROUP_QUIZ_OPENED':
       return quizId ? `/quiz/${quizId}` : null;
-    case 'QUIZ_RESULTS':
     case 'PRIZE_WON':
+      if (data['bountyId']) {
+        return '/chasse';
+      }
+      return quizId ? `/quiz/${quizId}/classement` : null;
+    case 'QUIZ_RESULTS':
       return quizId ? `/quiz/${quizId}/classement` : null;
     case 'TOPUP_CONFIRMED':
       return '/portefeuille';
