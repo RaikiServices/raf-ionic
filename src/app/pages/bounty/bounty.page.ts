@@ -45,7 +45,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
           @if (h.bounty; as b) {
             <section class="panel hero">
               <p class="sub">{{ (b.status === 'RUNNING' ? h.subtitle : 'Cette chasse est terminée.') | t }}</p>
-              <div class="amount"><raf-icon name="chest" [size]="56" /> {{ b.amountHtg | num }} HTG</div>
+              <div class="amount"><raf-icon name="cash" [size]="56" /> {{ b.amountHtg | num }} HTG</div>
               @if (b.status === 'RUNNING') {
                 <div class="mine">{{ 'Tes clés : {n}/{total}' | t: { n: b.myKeys, total: b.keys.length } }}</div>
               } @else {

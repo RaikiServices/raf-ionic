@@ -26,6 +26,9 @@ const PAGE_SIZE = 10;
   selector: 'raf-news-tab',
   imports: [TPipe, IconComponent, NumPipe, DatePipe, ProgressCardComponent, CommunityComponent, BountyCardComponent],
   template: `
+    @if (hunt(); as h) {
+      <raf-bounty-card [hunt]="h" />
+    }
     @if (progress(); as p) {
       @if (p.totalXp === 0) {
         <section class="panel start-here pop-in" data-guide="start-practice">
@@ -40,9 +43,6 @@ const PAGE_SIZE = 10;
         </section>
       }
       <raf-progress-card [progress]="p" />
-    }
-    @if (hunt(); as h) {
-      <raf-bounty-card [hunt]="h" />
     }
     <section class="panel panel-with-ribbon stats">
       <div class="ribbon purple">{{ 'Mes stats' | t }}</div>

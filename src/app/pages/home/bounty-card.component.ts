@@ -18,7 +18,7 @@ import { KeyMedalComponent } from '../../ui/key-medal.component';
           <div class="ribbon gold">{{ h.name | t }}</div>
           @if (b.status === 'RUNNING') {
             <p class="sub">{{ h.subtitle | t }}</p>
-            <div class="amount"><raf-icon name="chest" [size]="44" /> {{ b.amountHtg | num }} HTG</div>
+            <div class="amount"><raf-icon name="cash" [size]="44" /> {{ b.amountHtg | num }} HTG</div>
             <div class="keys">
               @for (k of b.keys; track k.position) {
                 <raf-key-medal [color]="k.color" [owned]="k.foundByMe" [label]="k.name" />
@@ -27,7 +27,7 @@ import { KeyMedalComponent } from '../../ui/key-medal.component';
             <div class="mine">{{ 'Tes clés : {n}/{total}' | t: { n: b.myKeys, total: b.keys.length } }}</div>
           } @else {
             <p class="sub">{{ 'Chasse terminée ! Gagnant : {nom}' | t: { nom: b.winnerName ?? '' } }}</p>
-            <div class="amount"><raf-icon name="crown" [size]="44" /> {{ b.amountHtg | num }} HTG</div>
+            <div class="amount"><raf-icon name="cash" [size]="44" /> {{ b.amountHtg | num }} HTG</div>
           }
           <a class="btn3d block" routerLink="/chasse">{{ 'Voir la chasse' | t }}</a>
         </section>
