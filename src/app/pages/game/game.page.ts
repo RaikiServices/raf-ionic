@@ -7,7 +7,7 @@ import { Subscription, firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { errorCode, errorMessage } from '../../core/errors';
 import { FeedbackService } from '../../core/feedback.service';
-import { CurrentQuestion, GameAnswer, GameQuestion, GameResult, GameStart, GameTurn, Progress, Quiz } from '../../core/models';
+import { CurrentQuestion, GameAnswer, GameQuestion, GameResult, GameStart, GameTurn, Progress, Quiz, soloPlaysLeft } from '../../core/models';
 import { ProgressGain, progressGain } from '../../core/progress';
 import { ProgressGainComponent } from '../../ui/progress-gain.component';
 import { PlayerStateService } from '../../core/player-state.service';
@@ -94,8 +94,10 @@ export class GamePage implements OnDestroy {
   protected readonly quiz = signal<Quiz | null>(null);
   protected readonly activeTickets = signal(0);
   protected readonly hasOngoing = signal(false);
-  /** Solo : sujet deja joue aujourd'hui. */
+  /** Solo : toutes les parties du jour jouees sur ce sujet. */
   protected readonly playedToday = signal(false);
+  /** Solo : parties encore jouables aujourd'hui sur ce sujet ; null si illimite. */
+  protected readonly playsLeft = signal<number | null>(null);
   /** Solo : premiere partie offerte (interrupteur du back-office), jouable sans credits. */
   protected readonly firstGameOffered = signal(false);
   protected readonly countdown = signal(3);
@@ -234,13 +236,15 @@ export class GamePage implements OnDestroy {
 
       if (quiz.gameMode === 'SOLO') {
         const [played, terms, offer] = await Promise.all([
-          firstValueFrom(this.apiService.soloPlayedToday()),
+          firstValueFrom(this.apiService.soloPlaysToday()),
           firstValueFrom(this.apiService.payoutTerms()),
           firstValueFrom(this.apiService.firstSoloOffer()).catch(() => ({ offered: false })),
           this.state.refreshWallet(),
         ]);
         this.firstGameOffered.set(offer.offered);
-        this.playedToday.set(quiz.selectedCategoryId != null && played.includes(quiz.selectedCategoryId));
+        const left = soloPlaysLeft(quiz, new Map(played.map((p) => [p.categoryId, p.played])));
+        this.playsLeft.set(left);
+        this.playedToday.set(left === 0);
         this.termsRequired.set(terms.required);
         this.termsVersion = terms.version;
       } else {

@@ -44,7 +44,11 @@
                   @if (q.cashbackPercent) {
                     <li><raf-icon name="coin" [size]="28" /><span><strong>{{ '{a}/{b} = {p} % remboursés' | t: { a: q.questionsPerGame - 1, b: q.questionsPerGame, p: q.cashbackPercent } }}</strong>{{ ', en crédits, si tu fais une seule erreur' | t }}</span></li>
                   }
-                  <li><raf-icon name="lock" [size]="28" /><span>{{ 'Une seule partie par sujet et par jour' | t }}</span></li>
+                  @if ((q.soloDailyPlays ?? 1) === 1) {
+                    <li><raf-icon name="lock" [size]="28" /><span>{{ 'Une seule partie par sujet et par jour' | t }}</span></li>
+                  } @else if ((q.soloDailyPlays ?? 1) > 1) {
+                    <li><raf-icon name="lock" [size]="28" /><span>{{ '{n} parties par sujet et par jour' | t: { n: q.soloDailyPlays ?? 1 } }}</span></li>
+                  }
                 } @else {
                   <li><raf-icon name="lock" [size]="28" /><span>{{ 'Pas de retour en arrière : une question sans réponse compte comme fausse' | t }}</span></li>
                   <li><raf-icon name="shield" [size]="28" /><span>{{ 'Tes réponses sont vérifiées à la fin : aucun indice pendant la partie' | t }}</span></li>
@@ -64,11 +68,18 @@
                 <div class="alert-box info">{{ "Une partie est déjà en cours : tu reprends là où tu t'étais arrêté." | t }}</div>
                 <button class="btn3d lg block pulse" type="button" (click)="launch()"><raf-icon name="play" [size]="26" /> {{ 'Reprendre' | t }}</button>
               } @else if (solo()) {
+                @if (!isTester() && (q.soloDailyPlays ?? 1) > 1 && (playsLeft() ?? 0) > 0) {
+                  <p class="tickets-left"><raf-icon name="play" [size]="26" /> {{ (playsLeft()! > 1 ? "{n} parties restantes aujourd'hui" : "{n} partie restante aujourd'hui") | t: { n: playsLeft() ?? 0 } }}</p>
+                }
                 @if (isTester()) {
                   <p class="tickets-left"><raf-icon name="gift" [size]="26" /> {{ 'Compte de test : partie offerte, sans gain' | t }}</p>
                   <button class="btn3d lg block pulse" type="button" (click)="launch()"><raf-icon name="play" [size]="26" /> {{ "C'est parti !" | t }}</button>
                 } @else if (playedToday()) {
-                  <div class="alert-box info">{{ "Tu as déjà joué ce sujet aujourd'hui. Reviens demain, ou essaie un autre sujet !" | t }}</div>
+                  @if ((q.soloDailyPlays ?? 1) > 1) {
+                    <div class="alert-box info">{{ "Tu as joué tes {n} parties du jour sur ce sujet. Reviens demain, ou essaie un autre sujet !" | t: { n: q.soloDailyPlays ?? 1 } }}</div>
+                  } @else {
+                    <div class="alert-box info">{{ "Tu as déjà joué ce sujet aujourd'hui. Reviens demain, ou essaie un autre sujet !" | t }}</div>
+                  }
                   <button class="btn3d blue block" type="button" (click)="leave()">{{ 'Autres sujets' | t }}</button>
                 } @else if (q.free || firstGameOffered()) {
                   <p class="tickets-left"><raf-icon name="gift" [size]="26" /> {{ 'Cette partie est offerte' | t }}</p>

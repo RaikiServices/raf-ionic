@@ -36,6 +36,7 @@ import {
   PracticeSession,
   Progress,
   Quiz,
+  SoloSubjectPlays,
   Ticket,
   OnlineTopUpConfig,
   PayoutConfig,
@@ -306,9 +307,9 @@ export class ApiService {
     return this.http.post<LeaderTransfer>(api('/leader/transfers'), { playerId, credits, requestKey });
   }
 
-  /** Sujets deja joues en solo aujourd'hui : une partie par sujet et par jour. */
-  soloPlayedToday(): Observable<number[]> {
-    return this.http.get<number[]>(api('/game/solo/played-today'));
+  /** Parties solo jouees aujourd'hui, sujet par sujet (comptes lies et appareil compris). */
+  soloPlaysToday(): Observable<SoloSubjectPlays[]> {
+    return this.http.get<SoloSubjectPlays[]>(api('/game/solo/plays-today'));
   }
 
   /** Premiere partie solo offerte : la prochaine partie payante du joueur l'est-elle ? */

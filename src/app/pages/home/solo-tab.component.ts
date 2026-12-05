@@ -7,7 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/errors';
 import { FeedbackService } from '../../core/feedback.service';
-import { Category, Quiz } from '../../core/models';
+import { Category, Quiz, soloPlaysLeft } from '../../core/models';
 import { themeGradient } from '../../core/quiz-rules';
 import { IconComponent } from '../../ui/icon.component';
 import { NumPipe } from '../../ui/pipes';
@@ -45,7 +45,9 @@ interface SoloGroup {
         <section class="glass how" data-guide="solo-how">
           <div><raf-icon name="coin" [size]="30" /><span>{{ 'Tu paies ta partie en crédits' | t }}</span></div>
           <div><raf-icon name="crown" [size]="30" /><span>{{ 'Toutes les réponses justes : le prix est à toi' | t }}</span></div>
-          <div><raf-icon name="clock" [size]="30" /><span>{{ 'Une partie par sujet et par jour' | t }}</span></div>
+          @if (dailyRule(); as rule) {
+            <div><raf-icon name="clock" [size]="30" /><span>{{ rule.n === 1 ? ('Une partie par sujet et par jour' | t) : rule.n > 1 ? ('{n} parties par sujet et par jour' | t: { n: rule.n }) : ('Parties limitées par sujet et par jour' | t) }}</span></div>
+          }
         </section>
 
         @if (error(); as message) {
@@ -90,6 +92,11 @@ interface SoloGroup {
                       <span class="chip"><raf-icon name="coin" [size]="18" />{{ q.ticketPriceCredits }}</span>
                     }
                     <span class="chip"><raf-icon name="question" [size]="18" />{{ q.questionsPerGame }} × {{ q.questionDurationSeconds }} s</span>
+                    @if (playsLeft(q); as left) {
+                      @if ((q.soloDailyPlays ?? 1) > 1) {
+                        <span class="chip today"><raf-icon name="play" [size]="18" />{{ (left > 1 ? "{n} parties restantes aujourd'hui" : "{n} partie restante aujourd'hui") | t: { n: left } }}</span>
+                      }
+                    }
                     @if (q.cashbackPercent) {
                       <span class="chip cashback"><raf-icon name="coin" [size]="18" />{{ '{a}/{b} = {p} % remboursés' | t: { a: q.questionsPerGame - 1, b: q.questionsPerGame, p: q.cashbackPercent } }}</span>
                     }
@@ -293,8 +300,8 @@ export class SoloTabComponent implements OnInit {
   protected readonly quizzes = signal<Quiz[] | null>(null);
   private readonly categories = signal<Category[]>([]);
   protected readonly error = signal<string | null>(null);
-  /** Sujets deja joues aujourd'hui. */
-  private readonly playedSubjects = signal<Set<number>>(new Set());
+  /** Parties jouees aujourd'hui, par sujet (limite du jour partagee par les quiz du sujet). */
+  private readonly playsBySubject = signal<ReadonlyMap<number, number>>(new Map());
   /** ?categorie= de l'URL : la categorie ouverte, ou null pour la grille. */
   private readonly selectedKey = signal<string | null>(null);
 
@@ -377,12 +384,12 @@ export class SoloTabComponent implements OnInit {
   async load(): Promise<void> {
     this.error.set(null);
     try {
-      const [page, played, categories] = await Promise.all([
+      const [page, plays, categories] = await Promise.all([
         firstValueFrom(this.apiService.quizzes(0, 50, 'SOLO')),
-        firstValueFrom(this.apiService.soloPlayedToday()),
+        firstValueFrom(this.apiService.soloPlaysToday()),
         firstValueFrom(this.apiService.categories()),
       ]);
-      this.playedSubjects.set(new Set(played));
+      this.playsBySubject.set(new Map(plays.map((p) => [p.categoryId, p.played])));
       this.categories.set(categories);
       this.quizzes.set(page.content);
     } catch (e) {
@@ -394,8 +401,30 @@ export class SoloTabComponent implements OnInit {
     }
   }
 
+  /**
+   * Regle du bandeau : la limite commune a tous les quiz solo (n), ou n = -1 si elle varie
+   * d'un quiz a l'autre ; null (rien d'affiche) si tous sont illimites.
+   */
+  protected readonly dailyRule = computed<{ n: number } | null>(() => {
+    const limits = new Set((this.quizzes() ?? []).map((q) => q.soloDailyPlays ?? 1));
+    if (limits.size === 0) {
+      return { n: 1 };
+    }
+    if (limits.size === 1) {
+      const n = [...limits][0];
+      return n === 0 ? null : { n };
+    }
+    return { n: -1 };
+  });
+
+  /** Toutes les parties du jour jouees sur ce sujet : grise jusqu'a demain. */
   protected played(q: Quiz): boolean {
-    return q.selectedCategoryId != null && this.playedSubjects().has(q.selectedCategoryId);
+    return this.playsLeft(q) === 0;
+  }
+
+  /** Parties encore jouables aujourd'hui ; null si illimite. */
+  protected playsLeft(q: Quiz): number | null {
+    return soloPlaysLeft(q, this.playsBySubject());
   }
 
   protected openCategory(group: SoloGroup): void {

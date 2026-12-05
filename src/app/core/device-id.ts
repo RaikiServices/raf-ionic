@@ -3,8 +3,8 @@ import { Device } from '@capacitor/device';
 /**
  * Identifiant stable de l'appareil, envoye a l'API dans l'en-tete X-Device-Id.
  *
- * Le serveur s'en sert pour limiter le solo a une partie par sujet et par jour sur
- * un meme appareil, tous comptes confondus. Sur Android c'est l'ANDROID_ID (qui
+ * Le serveur s'en sert pour partager la limite de parties solo par sujet et par jour
+ * entre tous les comptes d'un meme appareil. Sur Android c'est l'ANDROID_ID (qui
  * survit a une reinstallation), sur iOS l'identifierForVendor ; sur le web, un
  * identifiant tire au hasard et garde dans le navigateur.
  */

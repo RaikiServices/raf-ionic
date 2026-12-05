@@ -185,6 +185,8 @@ export interface Quiz {
   soloPrizeHtg: number | null;
   /** Solo : % du prix rendu en credits pour une seule erreur (9/10...) ; absent ou null sans cashback. */
   cashbackPercent?: number | null;
+  /** Solo : parties par sujet et par jour pour ce joueur ; 0 = illimite. Absent (ancien serveur) : 1. */
+  soloDailyPlays?: number | null;
   minScoreThreshold: number;
   closingCountdownMinutes: number;
   startDelayMinutes: number;
@@ -783,4 +785,23 @@ export interface CommunityComment {
   reported: boolean;
   /** Apercu des premieres reponses (commentaire principal seulement). */
   replies: CommunityComment[] | null;
+}
+
+/** Parties solo jouees aujourd'hui sur un sujet (le joueur, ses comptes lies et cet appareil). */
+export interface SoloSubjectPlays {
+  categoryId: number;
+  played: number;
+}
+
+/**
+ * Parties solo encore jouables aujourd'hui sur ce quiz : null si illimite. La limite est
+ * celle du quiz pour ce joueur, partagee par tous les quiz du meme sujet.
+ */
+export function soloPlaysLeft(quiz: Quiz, playedBySubject: ReadonlyMap<number, number>): number | null {
+  const limit = quiz.soloDailyPlays ?? 1;
+  if (limit === 0) {
+    return null;
+  }
+  const played = quiz.selectedCategoryId == null ? 0 : playedBySubject.get(quiz.selectedCategoryId) ?? 0;
+  return Math.max(0, limit - played);
 }
