@@ -718,6 +718,8 @@ export interface PracticeSubject {
   dailyLimit: number;
   remainingToday: number;
   offer: PracticeOffer | null;
+  /** Questions d'une partie sur ce sujet (reglage admin, moins si le sujet n'en a pas assez). */
+  questionsPerGame: number;
 }
 
 export interface PracticeOverview {

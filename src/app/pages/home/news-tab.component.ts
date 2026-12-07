@@ -35,7 +35,7 @@ const PAGE_SIZE = 10;
           <raf-icon class="float" name="star" [size]="56" />
           <div class="start-body">
             <strong>{{ 'Nouveau ? Commence ici !' | t }}</strong>
-            <span>{{ 'Un entraînement gratuit de 5 questions pour découvrir le jeu, avec la bonne réponse après chaque question.' | t }}</span>
+            <span>{{ 'Un entraînement gratuit de quelques questions pour découvrir le jeu, avec la bonne réponse après chaque question.' | t }}</span>
           </div>
           <button class="btn3d green block pulse" type="button" (click)="goPractice()">
             <raf-icon name="play" [size]="24" /> {{ 'M’entraîner gratuitement' | t }}

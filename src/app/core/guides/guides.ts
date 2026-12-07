@@ -73,7 +73,7 @@ export const GUIDES: Guide[] = [
         element: 'start-practice',
         optional: true,
         title: 'Commence ici',
-        text: 'Pour ta première partie, fais un entraînement gratuit : 5 questions, et la bonne réponse après chacune.',
+        text: 'Pour ta première partie, fais un entraînement gratuit : quelques questions, et la bonne réponse après chacune.',
         side: 'bottom',
       },
       {
@@ -123,7 +123,7 @@ export const GUIDES: Guide[] = [
         route: '/accueil?onglet=entrainement',
         element: 'practice-how',
         title: 'L’entraînement',
-        text: 'Des parties gratuites de 5 questions, des plus faciles aux plus dures. Après chaque réponse, tu vois la bonne réponse et l’explication. Rien à payer, rien à gagner : tu apprends.',
+        text: 'Des parties gratuites de quelques questions, des plus faciles aux plus dures. Après chaque réponse, tu vois la bonne réponse et l’explication. Rien à payer, rien à gagner : tu apprends.',
         side: 'bottom',
       },
       {

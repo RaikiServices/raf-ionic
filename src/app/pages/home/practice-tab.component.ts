@@ -24,7 +24,7 @@ import { PracticeOfferComponent } from '../../ui/practice-offer.component';
     <section class="glass how" data-guide="practice-how">
       <div><raf-icon name="gift" [size]="26" /> {{ 'Gratuit : aucun crédit, aucun gain' | t }}</div>
       <div><raf-icon name="check" [size]="26" /> {{ 'La bonne réponse et l’explication tout de suite' | t }}</div>
-      <div><raf-icon name="star" [size]="26" /> {{ '5 questions, des plus faciles aux plus dures' | t }}</div>
+      <div><raf-icon name="star" [size]="26" /> {{ 'Des questions des plus faciles aux plus dures' | t }}</div>
       <div><raf-icon name="flame" [size]="26" /> {{ 'Compte pour ton XP, tes missions et ta série' | t }}</div>
     </section>
 
@@ -63,6 +63,7 @@ import { PracticeOfferComponent } from '../../ui/practice-offer.component';
               </div>
               <div class="body">
                 <h3 class="name">{{ s.name }}</h3>
+                <div class="sub">{{ '{n} questions par partie' | t: { n: s.questionsPerGame } }}</div>
                 <div class="sub">
                   @if (s.practicedCount > 0) {
                     {{ (s.practicedCount > 1 ? 'Déjà {n} entraînements' : 'Déjà {n} entraînement') | t: { n: s.practicedCount } }}

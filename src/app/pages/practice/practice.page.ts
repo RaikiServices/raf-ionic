@@ -20,7 +20,7 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const QUESTION_MS = 20_000;
 
 /**
- * Entrainement : 5 questions gratuites, des plus faciles aux plus dures. Apres chaque
+ * Entrainement : questions gratuites (nombre regle par l'admin), des plus faciles aux plus dures. Apres chaque
  * reponse, la bonne reponse et l'explication s'affichent ; le joueur passe a la suivante
  * quand il veut. Le chrono est indicatif (tenu par l'appareil) : a zero, la question compte
  * comme fausse. Fin : etoiles, XP gagnee, missions et badges.
