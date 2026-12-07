@@ -10,6 +10,7 @@ import { PracticeQuestion, PracticeSession, Progress } from '../../core/models';
 import { ProgressGain, progressGain, starsFor } from '../../core/progress';
 import { SoundService } from '../../core/sound.service';
 import { IconComponent } from '../../ui/icon.component';
+import { PracticeOfferComponent } from '../../ui/practice-offer.component';
 import { ProgressGainComponent } from '../../ui/progress-gain.component';
 
 type Phase = 'loading' | 'playing' | 'result' | 'failed';
@@ -26,7 +27,7 @@ const QUESTION_MS = 20_000;
  */
 @Component({
   selector: 'raf-practice',
-  imports: [TPipe, IonContent, IconComponent, ProgressGainComponent],
+  imports: [TPipe, IonContent, IconComponent, ProgressGainComponent, PracticeOfferComponent],
   styleUrls: ['../game/game.page.scss', './practice.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -149,10 +150,19 @@ const QUESTION_MS = 20_000;
                       {{ 'Chaque entraînement te fait progresser. Les questions changent à chaque fois.' | t }}
                     }
                   </p>
-                  <div class="result-actions two">
-                    <button class="btn3d blue" type="button" (click)="goTab('entrainement')">{{ 'Autre sujet' | t }}</button>
-                    <button class="btn3d" type="button" (click)="goTab('solo')"><raf-icon name="flame" [size]="22" /> {{ 'Défi Solo' | t }}</button>
-                  </div>
+                  @if (s.remainingToday === 0 && s.offer; as offer) {
+                    <!-- Freemium : derniere partie du jour sur ce sujet, le quiz solo relie prend le relais. -->
+                    <p class="note">{{ 'C’était ton dernier entraînement du jour sur ce sujet.' | t }}</p>
+                    <raf-practice-offer [offer]="offer" />
+                    <div class="result-actions">
+                      <button class="btn3d blue block" type="button" (click)="goTab('entrainement')">{{ 'Autre sujet' | t }}</button>
+                    </div>
+                  } @else {
+                    <div class="result-actions two">
+                      <button class="btn3d blue" type="button" (click)="goTab('entrainement')">{{ 'Autre sujet' | t }}</button>
+                      <button class="btn3d" type="button" (click)="goTab('solo')"><raf-icon name="flame" [size]="22" /> {{ 'Défi Solo' | t }}</button>
+                    </div>
+                  }
                 </section>
               </div>
             }

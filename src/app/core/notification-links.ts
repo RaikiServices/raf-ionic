@@ -21,6 +21,7 @@ const ICONS: Partial<Record<NotificationType, string>> = {
   COMMENT_REPLY: 'comment',
   COMMENT_LIKES: 'heart',
   COMMENT_MODERATION: 'warning',
+  FREEMIUM_REMINDER: 'flame',
   ADMIN_RECONCILIATION_ALERT: 'warning',
 };
 
@@ -52,6 +53,9 @@ export function notificationLink(n: AppNotification): string | null {
       return quizId ? `/quiz/${quizId}/classement` : null;
     case 'QUIZ_RESULTS':
       return quizId ? `/quiz/${quizId}/classement` : null;
+    // Freemium : le quiz solo relie au sujet travaille, sinon la liste des quiz solo.
+    case 'FREEMIUM_REMINDER':
+      return quizId ? `/quiz/${quizId}` : '/solo';
     case 'TOPUP_CONFIRMED':
       return '/portefeuille';
     case 'WITHDRAWAL_APPROVED':

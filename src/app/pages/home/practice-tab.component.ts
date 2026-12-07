@@ -8,6 +8,7 @@ import { TPipe } from '../../core/i18n';
 import { PracticeOverview, PracticeSubject } from '../../core/models';
 import { themeGradient } from '../../core/quiz-rules';
 import { IconComponent } from '../../ui/icon.component';
+import { PracticeOfferComponent } from '../../ui/practice-offer.component';
 
 /**
  * Onglet Entrainement : parties courtes et gratuites, sans gain, avec la correction
@@ -16,7 +17,7 @@ import { IconComponent } from '../../ui/icon.component';
  */
 @Component({
   selector: 'raf-practice-tab',
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, PracticeOfferComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="lead">{{ 'Entraîne-toi gratuitement, sans rien risquer !' | t }}</p>
@@ -37,6 +38,8 @@ import { IconComponent } from '../../ui/icon.component';
         <raf-icon name="hourglass" [size]="24" />
         @if (o.remainingToday > 0) {
           {{ (o.remainingToday > 1 ? '{n} entraînements restants aujourd’hui' : '{n} entraînement restant aujourd’hui') | t: { n: o.remainingToday } }}
+        } @else if (ownLeft(o)) {
+          {{ 'Limite du jour atteinte, sauf sur les sujets qui ont leur propre limite.' | t }}
         } @else {
           {{ 'Plus d’entraînement aujourd’hui : reviens demain, ou tente un défi Solo !' | t }}
         }
@@ -50,7 +53,7 @@ import { IconComponent } from '../../ui/icon.component';
       } @else {
         <div class="list stagger" data-guide="practice-subjects">
           @for (s of o.subjects; track s.id) {
-            <button class="card" type="button" [disabled]="o.remainingToday === 0 && o.ongoingSessionId === null" (click)="open(s)">
+            <button class="card" type="button" [disabled]="s.remainingToday === 0 && o.ongoingSessionId === null" (click)="open(s)">
               <div class="thumb" [style.background]="s.imageUrl ? null : gradient(s)">
                 @if (s.imageUrl; as url) {
                   <img [src]="url" alt="" />
@@ -67,9 +70,18 @@ import { IconComponent } from '../../ui/icon.component';
                     {{ 'Jamais essayé' | t }}
                   }
                 </div>
+                @if (s.ownLimit) {
+                  <div class="sub own">
+                    {{ (s.remainingToday > 1 ? '{n} restants aujourd’hui sur ce sujet' : '{n} restant aujourd’hui sur ce sujet') | t: { n: s.remainingToday } }}
+                  </div>
+                }
               </div>
               <span class="go btn3d green sm"><raf-icon name="play" [size]="22" /></span>
             </button>
+            <!-- Freemium : plus d'entrainement sur ce sujet aujourd'hui, le quiz solo relie prend le relais. -->
+            @if (s.remainingToday === 0 && s.offer; as offer) {
+              <raf-practice-offer [offer]="offer" />
+            }
           }
         </div>
       }
@@ -142,6 +154,7 @@ import { IconComponent } from '../../ui/icon.component';
       overflow-wrap: anywhere;
     }
     .sub { font-weight: 800; font-size: 13px; color: var(--raf-ink-soft); }
+    .sub.own { color: #2f8a0e; }
     .go { flex: none; pointer-events: none; }
     @media (max-width: 380px) {
       .card { gap: 10px; padding: 8px; }
@@ -172,6 +185,11 @@ export class PracticeTabComponent implements OnInit {
 
   protected open(subject: PracticeSubject): void {
     void this.nav.navigateForward(['/entrainement', subject.id]);
+  }
+
+  /** Un sujet a limite propre a encore des parties alors que la limite globale est epuisee. */
+  protected ownLeft(overview: PracticeOverview): boolean {
+    return overview.subjects.some((s) => s.ownLimit && s.remainingToday > 0);
   }
 
   protected gradient(subject: PracticeSubject): string {

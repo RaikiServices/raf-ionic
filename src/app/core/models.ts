@@ -622,6 +622,7 @@ export type NotificationType =
   | 'COMMENT_REPLY'
   | 'COMMENT_LIKES'
   | 'COMMENT_MODERATION'
+  | 'FREEMIUM_REMINDER'
   | 'ADMIN_RECONCILIATION_ALERT';
 
 export interface AppNotification {
@@ -695,12 +696,28 @@ export interface Progress {
   badges: Badge[];
 }
 
+/** Freemium : quiz solo payant propose apres l'entrainement, aux valeurs que le joueur paiera. */
+export interface PracticeOffer {
+  quizId: number;
+  title: string;
+  bannerUrl: string | null;
+  ticketPriceCredits: number;
+  soloPrizeHtg: number | null;
+  /** % du prix rendu pour une seule erreur ; null sans cashback. */
+  cashbackPercent: number | null;
+}
+
 export interface PracticeSubject {
   id: number;
   name: string;
   imageUrl: string | null;
   questionCount: number;
   practicedCount: number;
+  /** Le sujet a sa propre limite par jour (sinon il partage la limite globale). */
+  ownLimit: boolean;
+  dailyLimit: number;
+  remainingToday: number;
+  offer: PracticeOffer | null;
 }
 
 export interface PracticeOverview {
@@ -708,6 +725,7 @@ export interface PracticeOverview {
   playedToday: number;
   remainingToday: number;
   ongoingSessionId: number | null;
+  freemiumEnabled: boolean;
   subjects: PracticeSubject[];
 }
 
@@ -735,6 +753,9 @@ export interface PracticeSession {
   correct: number;
   finished: boolean;
   questions: PracticeQuestion[];
+  /** Une fois finie : entrainements restants sur ce sujet aujourd'hui, et quiz solo propose. */
+  remainingToday: number | null;
+  offer: PracticeOffer | null;
 }
 
 export interface PracticeAnswerResult {
