@@ -91,9 +91,6 @@ import { TopBarComponent } from '../../ui/top-bar.component';
                     <raf-icon [name]="icon(q.plan)" [size]="40" />
                     <div class="name">
                       <h3 class="title-stroke sm">{{ q.plan.name }}</h3>
-                      @if (q.action === 'CURRENT') {
-                        <span class="active-badge pop-in"><raf-icon name="check" [size]="16" /> {{ 'Activé' | t }}</span>
-                      }
                     </div>
                     <div class="price">
                       @if (q.plan.priceHtg === 0) {
@@ -129,7 +126,10 @@ import { TopBarComponent } from '../../ui/top-bar.component';
 
                   @switch (q.action) {
                     @case ('CURRENT') {
-                      <div class="state">{{ 'Ton plan actuel' | t }}</div>
+                      <div class="state current">
+                        <span class="check-circle pop-in" aria-hidden="true"><raf-icon name="check" [size]="18" /></span>
+                        {{ 'Ton plan actuel' | t }}
+                      </div>
                     }
                     @case ('SCHEDULED') {
                       <div class="state">{{ 'Prévu à l’échéance' | t }}</div>
@@ -251,29 +251,24 @@ import { TopBarComponent } from '../../ui/top-bar.component';
       header { display: flex; align-items: center; gap: 10px; }
       .name { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 4px; }
       h3 { margin: 0; font-size: 22px; }
-      /* Plan en cours : pastille « Activé » (plutot qu'une bordure). */
-      .active-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 2px 10px 2px 6px;
-        border-radius: 999px;
-        background: linear-gradient(180deg, #5fdc85, #2fb45a);
-        border: 2px solid #fff;
-        box-shadow: 0 2px 0 #1f8a43;
-        color: #fff;
-        font-weight: 900;
-        font-size: 12px;
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
-        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
-      }
       .price { font-family: var(--raf-font-display); font-size: 20px; text-align: right; }
       .price small { display: block; font-family: var(--raf-font); font-size: 12px; font-weight: 800; color: var(--raf-ink-soft); }
       ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
       li { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; line-height: 1.4; }
       li.off { color: var(--raf-ink-soft); }
       .state { text-align: center; font-weight: 800; color: var(--raf-ink-soft); padding: 8px; }
+      /* Plan en cours : coche verte dans un cercle, a cote de « Ton plan actuel ». */
+      .state.current { display: flex; align-items: center; justify-content: center; gap: 8px; color: #1f8a43; }
+      .check-circle {
+        display: inline-grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: linear-gradient(180deg, #5fdc85, #2fb45a);
+        border: 2px solid #fff;
+        box-shadow: 0 2px 0 #1f8a43;
+      }
     }
     .plan.top { box-shadow: 0 0 0 3px #ffc845, 0 6px 0 #d4a017; }
     .confirm { display: grid; gap: 12px; margin-bottom: 18px; }
