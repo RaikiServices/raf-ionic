@@ -79,7 +79,7 @@ interface SoloGroup {
           }
           <div class="list stagger">
             @for (q of group.quizzes; track q.id) {
-              <article class="card" [class.done]="played(q)" (click)="open(q, group)">
+              <article class="card press" [class.done]="played(q)" (click)="open(q, group)">
                 <div class="thumb" [style.background]="q.bannerUrl ? null : gradient(q)">
                   @if (q.bannerUrl; as url) {
                     <img [src]="url" alt="" loading="lazy" />
@@ -127,7 +127,7 @@ interface SoloGroup {
         } @else {
           <div class="grid stagger">
             @for (g of groups(); track g.key) {
-              <article class="tile" [class.done]="g.playableToday === 0" (click)="openCategory(g)">
+              <article class="tile press" [class.done]="g.playableToday === 0" (click)="openCategory(g)">
                 <div class="tile-img" [style.background]="g.imageUrl ? null : gradient(g)">
                   @if (g.imageUrl; as url) {
                     <img [src]="url" alt="" loading="lazy" />

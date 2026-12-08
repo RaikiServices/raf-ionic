@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/errors';
 import { FeedbackService } from '../../core/feedback.service';
+import { FxService } from '../../core/fx.service';
 import { TPipe, t } from '../../core/i18n';
 import { SubscriptionPlan, SubscriptionQuote, SubscriptionStatus } from '../../core/models';
 import { PlayerStateService } from '../../core/player-state.service';
@@ -88,7 +89,12 @@ import { TopBarComponent } from '../../ui/top-bar.component';
                 <article class="plan panel" [class.mine]="q.action === 'CURRENT'" [class.top]="q.plan.rank === maxRank()">
                   <header>
                     <raf-icon [name]="icon(q.plan)" [size]="40" />
-                    <h3 class="title-stroke sm">{{ q.plan.name }}</h3>
+                    <div class="name">
+                      <h3 class="title-stroke sm">{{ q.plan.name }}</h3>
+                      @if (q.action === 'CURRENT') {
+                        <span class="active-badge pop-in"><raf-icon name="check" [size]="16" /> {{ 'Activé' | t }}</span>
+                      }
+                    </div>
                     <div class="price">
                       @if (q.plan.priceHtg === 0) {
                         {{ 'Gratuit' | t }}
@@ -168,12 +174,12 @@ import { TopBarComponent } from '../../ui/top-bar.component';
                     <div><span>{{ 'Tes crédits après' | t }}</span><strong>{{ s.creditBalance - q.costCredits | num }} cr.</strong></div>
                   </div>
                   @if (q.action === 'SUBSCRIBE') {
-                    <div class="promo">
+                    <div class="promo stacked">
                       <span class="input-box">
                         <input type="text" name="promo" [(ngModel)]="promoCode" autocapitalize="characters" maxlength="30"
                                [placeholder]="'Code promo (facultatif)' | t" />
                       </span>
-                      <button class="btn3d cream sm" type="button" [disabled]="busy() || !promoCode.trim()" (click)="applyPromo(q)">{{ 'Appliquer' | t }}</button>
+                      <button class="btn3d cream block" type="button" [disabled]="busy() || !promoCode.trim()" (click)="applyPromo(q)">{{ 'Appliquer' | t }}</button>
                     </div>
                   }
                   @if (s.creditBalance < q.costCredits) {
@@ -201,12 +207,12 @@ import { TopBarComponent } from '../../ui/top-bar.component';
             <section class="panel panel-with-ribbon code">
               <div class="ribbon green">{{ 'J’ai un code' | t }}</div>
               <p class="muted small">{{ 'Un code de jours offerts s’utilise ici. Un code de réduction se saisit au moment de payer un plan.' | t }}</p>
-              <div class="promo">
+              <div class="promo stacked">
                 <span class="input-box">
                   <input type="text" name="days-code" [(ngModel)]="daysCode" autocapitalize="characters" maxlength="30"
                          [placeholder]="'Ton code' | t" />
                 </span>
-                <button class="btn3d green sm" type="button" [disabled]="busy() || !daysCode.trim()" (click)="redeem()">{{ 'Utiliser' | t }}</button>
+                <button class="btn3d green block" type="button" [disabled]="busy() || !daysCode.trim()" (click)="redeem()">{{ 'Utiliser' | t }}</button>
               </div>
             </section>
 
@@ -243,7 +249,25 @@ import { TopBarComponent } from '../../ui/top-bar.component';
       display: grid;
       gap: 12px;
       header { display: flex; align-items: center; gap: 10px; }
-      h3 { flex: 1; margin: 0; font-size: 22px; }
+      .name { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 4px; }
+      h3 { margin: 0; font-size: 22px; }
+      /* Plan en cours : pastille « Activé » (plutot qu'une bordure). */
+      .active-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 10px 2px 6px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #5fdc85, #2fb45a);
+        border: 2px solid #fff;
+        box-shadow: 0 2px 0 #1f8a43;
+        color: #fff;
+        font-weight: 900;
+        font-size: 12px;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+      }
       .price { font-family: var(--raf-font-display); font-size: 20px; text-align: right; }
       .price small { display: block; font-family: var(--raf-font); font-size: 12px; font-weight: 800; color: var(--raf-ink-soft); }
       ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -252,7 +276,6 @@ import { TopBarComponent } from '../../ui/top-bar.component';
       .state { text-align: center; font-weight: 800; color: var(--raf-ink-soft); padding: 8px; }
     }
     .plan.top { box-shadow: 0 0 0 3px #ffc845, 0 6px 0 #d4a017; }
-    .plan.mine { box-shadow: 0 0 0 3px #3ecf6e, 0 6px 0 #22994a; }
     .confirm { display: grid; gap: 12px; margin-bottom: 18px; }
     .recap {
       display: grid;
@@ -263,6 +286,8 @@ import { TopBarComponent } from '../../ui/top-bar.component';
       .striked { text-decoration: line-through; color: var(--raf-ink-soft); }
     }
     .promo { display: flex; gap: 8px; align-items: center; .input-box { flex: 1; } }
+    /* « J'ai un code » : champ puis bouton dessous, tous deux sur toute la largeur. */
+    .promo.stacked { flex-direction: column; align-items: stretch; gap: 10px; .input-box { flex: none; } }
     .links { text-align: center; }
     .code { display: grid; gap: 10px; margin-bottom: 18px; }
     .fine { display: grid; gap: 6px; padding-left: 18px; margin: 0 0 24px; }
@@ -273,6 +298,7 @@ export class SubscriptionPage {
   private readonly apiService = inject(ApiService);
   private readonly feedback = inject(FeedbackService);
   private readonly playerState = inject(PlayerStateService);
+  private readonly fx = inject(FxService);
   private readonly subscription = inject(SubscriptionStateService);
   protected readonly nav = inject(NavController);
 
@@ -339,9 +365,15 @@ export class SubscriptionPage {
     this.error.set(null);
     try {
       const status = await firstValueFrom(this.apiService.subscribe(q.plan.code, q.promoCode));
-      this.done(status, q.action === 'DOWNGRADE'
+      const downgrade = q.action === 'DOWNGRADE';
+      this.done(status, downgrade
         ? t('C’est noté : le changement se fera à l’échéance.')
         : t('Bienvenue au plan {plan} !', { plan: q.plan.name }));
+      if (!downgrade) {
+        // Nouveau plan : fanfare, confettis et vibration forte.
+        this.feedback.celebrate('levelup', 'heavy');
+        void this.fx.confetti(null, 150);
+      }
     } catch (e) {
       this.error.set(errorMessage(e));
       this.busy.set(false);

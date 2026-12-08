@@ -31,13 +31,15 @@ import { TPipe, t } from '../../core/i18n';
         } @else {
           <div class="panel tight">
             @for (s of sessions(); track s.id) {
-              <div class="device">
+              <div class="device stack-actions">
                 <raf-icon name="device" [size]="36" />
                 <div class="grow">
                   <div class="row-title">{{ s.deviceLabel || ('Appareil inconnu' | t) }}</div>
                   <div class="row-sub">{{ 'Actif' | t }} {{ (s.lastUsedAt || s.createdAt) | dateTime }}{{ s.ipAddress ? ' · ' + s.ipAddress : '' }}</div>
                 </div>
-                <button class="btn3d red sm" type="button" [disabled]="busy()" (click)="revoke(s)">{{ 'Retirer' | t }}</button>
+                <div class="actions-row">
+                  <button class="btn3d red" type="button" [disabled]="busy()" (click)="revoke(s)">{{ 'Retirer' | t }}</button>
+                </div>
               </div>
             } @empty {
               <p class="row-sub">{{ 'Aucune autre session.' | t }}</p>

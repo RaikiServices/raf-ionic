@@ -27,7 +27,7 @@ import { NumPipe } from './pipes';
           <div class="head-body">
             <div class="title">{{ titles[p.title] | t }}</div>
             <div class="bar" role="progressbar" [attr.aria-valuenow]="p.levelXp" [attr.aria-valuemax]="p.levelXpNeeded">
-              <div class="fill" [style.width.%]="ratio()"></div>
+              <div class="fill grow-in" [style.width.%]="ratio()"></div>
             </div>
             <div class="xp">{{ '{a} / {b} XP vers le niveau {n}' | t: { a: (p.levelXp | num), b: (p.levelXpNeeded | num), n: p.level + 1 } }}</div>
           </div>
@@ -50,7 +50,7 @@ import { NumPipe } from './pipes';
               <div class="m-body">
                 <div class="m-text">{{ missions[m.id].text | t: { n: m.target } }}</div>
                 @if (m.target > 1 && !m.done) {
-                  <div class="m-bar"><div class="m-fill" [style.width.%]="(m.progress / m.target) * 100"></div></div>
+                  <div class="m-bar"><div class="m-fill grow-in" [style.width.%]="(m.progress / m.target) * 100"></div></div>
                 }
               </div>
               <span class="m-xp">+{{ m.xp }} XP</span>
@@ -140,6 +140,7 @@ import { NumPipe } from './pipes';
       border: 2px solid var(--raf-p200);
     }
     .missions li.done { background: #e6f9d6; border-color: #9ed97a; }
+    .missions li.done raf-icon { animation: raf-pop-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) 0.3s backwards; }
     .missions li.done .m-text { text-decoration: line-through; opacity: 0.75; }
     .m-body { flex: 1; min-width: 0; }
     .m-text { font-weight: 800; font-size: 14px; }

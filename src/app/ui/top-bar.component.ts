@@ -1,10 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { gsap } from 'gsap';
 import { Router } from '@angular/router';
 import { IonRouterOutlet, NavController } from '@ionic/angular/standalone';
 
 import { AuthService } from '../core/auth.service';
 import { formatCompact, formatNumber, initials } from '../core/format';
+import { FxService } from '../core/fx.service';
+import { MotionService } from '../core/motion.service';
 import { PlayerStateService } from '../core/player-state.service';
+import { SoundService } from '../core/sound.service';
 import { SubscriptionStateService } from '../core/subscription-state.service';
 import { IconComponent } from './icon.component';
 import { PlanBadgeComponent } from './plan-badge.component';
@@ -142,6 +146,65 @@ export class TopBarComponent {
   private readonly auth = inject(AuthService);
   private readonly nav = inject(NavController);
   private readonly outlet = inject(IonRouterOutlet, { optional: true });
+  private readonly fx = inject(FxService);
+  private readonly sound = inject(SoundService);
+  private readonly motion = inject(MotionService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Soldes affiches : ils defilent jusqu'a la nouvelle valeur quand le portefeuille change. */
+  private readonly shownCredits = signal<number | null>(null);
+  private readonly shownWinnings = signal<number | null>(null);
+
+  constructor() {
+    effect(() => {
+      const wallet = this.state.wallet();
+      untracked(() => {
+        this.roll('credits', wallet?.creditBalance ?? null);
+        this.roll('gains', wallet?.winningsBalanceHtg ?? null);
+      });
+    });
+  }
+
+  /**
+   * Hausse du solde (gain, recharge, credits rendus) : des pieces volent jusqu'au
+   * compteur, qui tourne a l'arrivee de la premiere. Seule la barre de l'ecran visible
+   * anime (Ionic garde les pages precedentes, cachees) ; les autres se mettent a jour.
+   */
+  private roll(which: 'credits' | 'gains', value: number | null): void {
+    const shown = which === 'credits' ? this.shownCredits : this.shownWinnings;
+    const previous = shown();
+    if (value === null || previous === null || value === previous || this.motion.reduced() || !this.isVisible()) {
+      shown.set(value);
+      return;
+    }
+    const pill = this.host.nativeElement.querySelector<HTMLElement>(`[data-guide="${which}"]`);
+    let rolled = false;
+    const count = () => {
+      if (rolled) {
+        return;
+      }
+      rolled = true;
+      const state = { v: previous };
+      gsap.to(state, { v: value, duration: 0.9, ease: 'power2.out', onUpdate: () => shown.set(Math.round(state.v)) });
+    };
+    if (value < previous || !pill) {
+      count();
+      return;
+    }
+    this.sound.play('coin');
+    const origin = { x: window.innerWidth / 2, y: window.innerHeight * 0.55 };
+    void this.fx
+      .coins(origin, pill.querySelector('.pill-icon') ?? pill, 8, which === 'credits' ? 'coin' : 'cash', () => {
+        count();
+        gsap.fromTo(pill, { scale: 1.15 }, { scale: 1, duration: 0.3, ease: 'back.out(3)', overwrite: true });
+      })
+      .finally(count);
+  }
+
+  private isVisible(): boolean {
+    const el = this.host.nativeElement;
+    return el.getBoundingClientRect().width > 0 && !el.closest('.ion-page-hidden');
+  }
 
   /** true : retour a l'ecran precedent ; une URL : retour a cette page par defaut. */
   readonly back = input<boolean | string>(false);
@@ -155,13 +218,13 @@ export class TopBarComponent {
 
   /** Pastilles : montant court (« 12,5 k ») pour tenir sur les petits ecrans. */
   protected credits(): string {
-    const wallet = this.state.wallet();
-    return wallet ? formatCompact(wallet.creditBalance) : '…';
+    const credits = this.shownCredits();
+    return credits !== null ? formatCompact(credits) : '…';
   }
 
   protected winningsHtg(): string {
-    const wallet = this.state.wallet();
-    return wallet ? formatCompact(wallet.winningsBalanceHtg) : '…';
+    const winnings = this.shownWinnings();
+    return winnings !== null ? formatCompact(winnings) : '…';
   }
 
   /** Montants exacts, lus par les lecteurs d'ecran. */

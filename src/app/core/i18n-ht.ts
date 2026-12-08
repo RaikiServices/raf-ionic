@@ -964,6 +964,16 @@ export const HT: Record<string, string> = {
   "C’était ton dernier entraînement du jour sur ce sujet.": "Se te dènye antrennman ou pou jodi a sou sijè sa a.",
   "Invitation a passer au quiz solo apres l'entrainement": "Envitasyon pou pase nan quiz solo apre antrennman an",
   "Limite du jour atteinte, sauf sur les sujets qui ont leur propre limite.": "Ou rive nan limit jodi a, sof sou sijè ki gen pwòp limit yo.",
+  // Ecran de fin et reglages
+  "Activé": "Aktive",
+  "Série de {n} bonnes réponses": "Seri {n} bon repons youn dèyè lòt",
+  "Passer": "Sote",
+  "Touche pour continuer": "Touche pou kontinye",
+  "Mission réussie": "Misyon reyisi",
+  "Nouveau badge": "Nouvo badj",
+  "Record : {n}": "Rekò : {n}",
+  "Vibrations": "Vibrasyon",
+  "Animations réduites": "Mwens animasyon",
   // Abonnements
   "Les onglets": "Onglè yo",
   "Actualité : ta progression et les nouvelles. En groupe : les quiz avec classement. Solo : des parties gratuites pour tester tes connaissances, sujet par sujet.": "Aktyalite : pwogresyon ou ak nouvèl yo. An gwoup : quiz ki gen klasman. Solo : pati gratis pou teste konesans ou, sijè pa sijè.",

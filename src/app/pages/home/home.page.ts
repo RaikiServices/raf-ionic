@@ -71,10 +71,10 @@ function isTab(value: string | null): value is HomeTabKey {
         <ion-refresher-content />
       </ion-refresher>
 
-      <div class="page-pad">
+      <div class="page-pad" (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)">
         <h1 class="hello title-stroke">{{ 'Salut {nom} !' | t: { nom: auth.user()?.firstName ?? '' } }}</h1>
 
-        <nav class="home-tabs" data-guide="home-tabs" role="tablist" [attr.aria-label]="'Accueil' | t">
+        <nav class="home-tabs" [class.three]="tabs().length === 3" data-guide="home-tabs" role="tablist" [attr.aria-label]="'Accueil' | t">
           @for (tab of tabs(); track tab.key) {
             <button type="button" role="tab" class="home-tab" [class.active]="shown() === tab.key"
                     [attr.aria-selected]="shown() === tab.key" (click)="select(tab.key)">
@@ -84,19 +84,24 @@ function isTab(value: string | null): value is HomeTabKey {
           }
         </nav>
 
-        @switch (shown()) {
-          @case ('actualite') {
-            <raf-news-tab />
-          }
-          @case ('groupe') {
-            <raf-group-tab />
-          }
-          @case ('entrainement') {
-            <raf-practice-tab />
-          }
-          @case ('solo') {
-            <raf-solo-tab />
-          }
+        <!-- Changement d'onglet : le contenu glisse depuis le cote de l'onglet choisi. -->
+        @for (key of [shown()]; track key) {
+          <div class="tab-pane" [class.from-left]="direction() < 0">
+            @switch (key) {
+              @case ('actualite') {
+                <raf-news-tab />
+              }
+              @case ('groupe') {
+                <raf-group-tab />
+              }
+              @case ('entrainement') {
+                <raf-practice-tab />
+              }
+              @case ('solo') {
+                <raf-solo-tab />
+              }
+            }
+          </div>
         }
       </div>
 
@@ -161,6 +166,7 @@ function isTab(value: string | null): value is HomeTabKey {
       transition: transform 0.15s ease;
       &:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--raf-p300); }
       &.active {
+        raf-icon { animation: raf-pop-in 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
         color: #fff;
         border-color: #fff;
         background: linear-gradient(180deg, #ffc078 0%, #ff9a1a 100%);
@@ -169,6 +175,12 @@ function isTab(value: string | null): value is HomeTabKey {
         paint-order: stroke fill;
       }
     }
+    // Contenu d'onglet qui glisse (propriete translate : aucune transformation
+    // ne reste apres l'animation, les position: fixed du contenu restent justes).
+    .tab-pane { animation: tab-in-right 0.28s ease-out backwards; }
+    .tab-pane.from-left { animation-name: tab-in-left; }
+    @keyframes tab-in-right { from { translate: 28px 0; opacity: 0; } }
+    @keyframes tab-in-left { from { translate: -28px 0; opacity: 0; } }
     // Telephones : quatre onglets ne tiennent pas sur une ligne (« Entraînement »).
     // Grille 2 x 2 : tous visibles d'un coup, aucun cache hors de l'ecran.
     @media (max-width: 480px) {
@@ -180,6 +192,9 @@ function isTab(value: string | null): value is HomeTabKey {
         overflow: visible;
       }
       .home-tab { min-width: 0; padding: 6px 8px; }
+      /* Mode abonnement (sans Entrainement) : trois onglets courts tiennent sur une ligne. */
+      .home-tabs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .home-tabs.three .home-tab { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 13.5px; }
     }
     @media (max-width: 360px) {
       .home-tab { font-size: 14.5px; }
@@ -235,10 +250,44 @@ export class HomePage {
     this.entered = true;
   }
 
+  /** -1 : l'onglet choisi est a gauche du precedent (le contenu arrive par la gauche). */
+  protected readonly direction = signal(1);
+  private swipe: { x: number; y: number; at: number } | null = null;
+
+  /** Balayage horizontal sur l'accueil : onglet voisin, comme dans un jeu mobile. */
+  protected swipeStart(event: TouchEvent): void {
+    const touch = event.touches[0];
+    this.swipe =
+      event.touches.length === 1 && !blocksSwipe(event.target as Element | null)
+        ? { x: touch.clientX, y: touch.clientY, at: Date.now() }
+        : null;
+  }
+
+  protected swipeEnd(event: TouchEvent): void {
+    const start = this.swipe;
+    this.swipe = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) {
+      return;
+    }
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6 || Date.now() - start.at > 700) {
+      return;
+    }
+    const keys = this.tabs().map((tab) => tab.key);
+    const next = keys[keys.indexOf(this.shown()) + (dx < 0 ? 1 : -1)];
+    if (next) {
+      this.select(next);
+    }
+  }
+
   protected select(key: HomeTabKey): void {
     if (key === this.shown()) {
       return;
     }
+    const keys = this.tabs().map((tab) => tab.key);
+    this.direction.set(keys.indexOf(key) < keys.indexOf(this.shown()) ? -1 : 1);
     this.feedback.tap();
     this.active.set(key);
     // Garde l'onglet dans l'URL sans empiler l'historique.
@@ -266,4 +315,18 @@ export class HomePage {
         return this.practiceTab()?.load() ?? Promise.resolve();
     }
   }
+}
+
+/** Pas de changement d'onglet depuis un champ, un curseur ou une zone qui defile a l'horizontale. */
+function blocksSwipe(target: Element | null): boolean {
+  for (let el = target; el && !el.classList.contains('page-pad'); el = el.parentElement) {
+    if (el.matches('input, textarea, select, ion-range, [data-noswipe]')) {
+      return true;
+    }
+    const style = getComputedStyle(el);
+    if (el.scrollWidth > el.clientWidth + 2 && /(auto|scroll)/.test(style.overflowX)) {
+      return true;
+    }
+  }
+  return false;
 }

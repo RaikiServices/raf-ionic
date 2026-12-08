@@ -69,8 +69,9 @@
     stroke: var(--raf-p100);
   }
 
+  // Vert, puis orange a mi-temps, puis rouge qui bat dans les dernieres secondes.
   .progress {
-    stroke: var(--raf-primary);
+    stroke: #44b51b;
     stroke-linecap: round;
     transition: stroke-dasharray 0.1s linear, stroke 0.3s ease;
   }
@@ -83,6 +84,10 @@
     font-family: var(--raf-font-display);
     font-size: 26px;
     color: var(--raf-edge-dark);
+  }
+
+  &.warn .progress {
+    stroke: var(--raf-primary);
   }
 
   &.hurry {
@@ -347,32 +352,10 @@
 
 // --- Resultat ---------------------------------------------------------------------
 
-.result {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 10px;
-}
-
-.rays {
-  position: absolute;
-  top: -40px;
-  left: 50%;
-  width: 640px;
-  height: 640px;
-  margin-left: -320px;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.55) 0deg 10deg, transparent 10deg 22deg);
-  mask-image: radial-gradient(circle, #000 0%, transparent 62%);
-  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%);
-  animation: raf-spin 30s linear infinite;
-  pointer-events: none;
-}
-
 .result-title {
   position: relative;
-  font-size: 46px;
+  font-size: clamp(36px, 11vw, 50px);
+  text-align: center;
   margin: 6px 0 4px;
 }
 
@@ -392,7 +375,7 @@
   position: relative;
   width: 100%;
   text-align: center;
-  margin-top: 26px;
+  margin-top: 18px;
 }
 
 .score-label {
@@ -404,7 +387,7 @@
 
 .score {
   font-family: var(--raf-font-display);
-  font-size: 72px;
+  font-size: clamp(64px, 22vw, 92px);
   line-height: 1;
   color: #ff9a1a;
   -webkit-text-stroke: 8px #fff;

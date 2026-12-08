@@ -52,13 +52,15 @@ import { TPipe, t } from '../../core/i18n';
 
       <div class="page-pad">
         @if (pushState() === 'disabled') {
-          <section class="push glass slide-up">
+          <section class="push glass slide-up stack-actions">
             <raf-icon class="float" name="bell" [size]="48" />
             <div class="grow">
               <strong>{{ 'Ne rate aucun quiz' | t }}</strong>
               <span>{{ 'Sois prévenu au démarrage, à la clôture et quand tu gagnes.' | t }}</span>
             </div>
-            <button class="btn3d sm" type="button" [disabled]="pushBusy()" (click)="enablePush()">{{ 'Activer' | t }}</button>
+            <div class="actions-row">
+              <button class="btn3d" type="button" [disabled]="pushBusy()" (click)="enablePush()">{{ 'Activer' | t }}</button>
+            </div>
           </section>
         }
 

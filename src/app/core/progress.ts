@@ -47,6 +47,15 @@ export interface ProgressGain {
   title: PlayerTitle;
   newBadges: BadgeId[];
   missionsDone: MissionId[];
+  /** Barre d'XP du niveau : remplissage avant et apres la partie (0 a 1). */
+  barFrom: number;
+  barTo: number;
+  levelXp: number;
+  levelXpNeeded: number;
+}
+
+function ratio(xp: number, needed: number): number {
+  return needed > 0 ? Math.max(0, Math.min(1, xp / needed)) : 0;
 }
 
 export function progressGain(before: Progress | null, after: Progress | null): ProgressGain | null {
@@ -62,6 +71,10 @@ export function progressGain(before: Progress | null, after: Progress | null): P
     title: after.title,
     newBadges: after.badges.filter((b) => b.achieved && !had.has(b.id)).map((b) => b.id),
     missionsDone: after.missions.filter((m) => m.done && !done.has(m.id)).map((m) => m.id),
+    barFrom: ratio(before.levelXp, before.levelXpNeeded),
+    barTo: ratio(after.levelXp, after.levelXpNeeded),
+    levelXp: after.levelXp,
+    levelXpNeeded: after.levelXpNeeded,
   };
 }
 

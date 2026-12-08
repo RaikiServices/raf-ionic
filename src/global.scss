@@ -1030,6 +1030,73 @@ ion-infinite-scroll-content {
   animation: raf-shake 0.4s ease;
 }
 
+// Carte qui s'enfonce legerement sous le doigt. « scale » (et non transform) :
+// l'animation d'entree .stagger, qui garde sa transformation, ne l'annule pas.
+.press {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 0.12s ease, filter 0.12s ease;
+
+  &:active:not(:disabled) {
+    scale: 0.97;
+    filter: brightness(0.97);
+  }
+}
+
+// Barre de progression qui se remplit a l'affichage (de 0 a sa largeur).
+@keyframes raf-grow {
+  from { width: 0; }
+}
+
+.grow-in {
+  animation: raf-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s backwards;
+}
+
+// Carte qui se retourne en apparaissant (badge debloque).
+@keyframes raf-flip-in {
+  0% { transform: perspective(600px) rotateY(90deg); opacity: 0; }
+  60% { transform: perspective(600px) rotateY(-12deg); opacity: 1; }
+  100% { transform: perspective(600px) rotateY(0); }
+}
+
+// Reflet qui passe de temps en temps sur un objet precieux.
+@keyframes raf-sheen {
+  0% { translate: -120% 0; }
+  30%, 100% { translate: 120% 0; }
+}
+
+.sheen {
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%);
+    translate: -120% 0;
+    animation: raf-sheen 4.5s ease-in-out 1.2s infinite;
+    pointer-events: none;
+  }
+}
+
+// Carte « icone -> texte » avec actions : les boutons passent dessous et se partagent
+// toute la largeur (lisible sur les petits telephones).
+.stack-actions {
+  flex-wrap: wrap;
+
+  > .actions-row {
+    flex: 1 0 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 8px;
+  }
+}
+
+.actions-row > .btn3d {
+  width: 100%;
+}
+
 .stagger > * {
   animation: raf-slide-up 0.35s ease-out both;
 }
@@ -1040,7 +1107,9 @@ ion-infinite-scroll-content {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
+// Reglage « Animations réduites » (MotionService) : suit prefers-reduced-motion par
+// defaut, mais le joueur peut le changer dans le Profil.
+html.reduce-motion {
   *,
   *::before,
   *::after {

@@ -53,7 +53,7 @@ import { PracticeOfferComponent } from '../../ui/practice-offer.component';
       } @else {
         <div class="list stagger" data-guide="practice-subjects">
           @for (s of o.subjects; track s.id) {
-            <button class="card" type="button" [disabled]="s.remainingToday === 0 && o.ongoingSessionId === null" (click)="open(s)">
+            <button class="card press" type="button" [disabled]="s.remainingToday === 0 && o.ongoingSessionId === null" (click)="open(s)">
               <div class="thumb" [style.background]="s.imageUrl ? null : gradient(s)">
                 @if (s.imageUrl; as url) {
                   <img [src]="url" alt="" />

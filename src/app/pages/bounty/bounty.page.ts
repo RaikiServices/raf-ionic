@@ -17,6 +17,7 @@ import { TPipe } from '../../core/i18n';
 import { Hunt, HuntRank } from '../../core/models';
 import { IconComponent } from '../../ui/icon.component';
 import { KeyMedalComponent } from '../../ui/key-medal.component';
+import { CountUpComponent } from '../../ui/count-up.component';
 import { DatePipe, NumPipe } from '../../ui/pipes';
 import { SubscriptionStateService } from '../../core/subscription-state.service';
 import { PlanBadgeComponent } from '../../ui/plan-badge.component';
@@ -31,7 +32,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
 @Component({
   selector: 'raf-bounty',
   imports: [TPipe, IonHeader, IonToolbar, IonContent, IonFooter, IonRefresher, IonRefresherContent, TopBarComponent, IconComponent, KeyMedalComponent, NumPipe, DatePipe,
-    PlanBadgeComponent, SubscriptionCardComponent],
+    PlanBadgeComponent, SubscriptionCardComponent, CountUpComponent],
   template: `
     <ion-header class="raf-header">
       <ion-toolbar><raf-top-bar back="/accueil?onglet=actualite" [title]="(hunt()?.name ?? 'La Chasse aux Clés') | t" [showWallet]="false" /></ion-toolbar>
@@ -53,7 +54,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
             }
             <section class="panel hero">
               <p class="sub">{{ (b.status === 'RUNNING' ? h.subtitle : 'Cette chasse est terminée.') | t }}</p>
-              <div class="amount"><raf-icon name="cash" [size]="56" /> {{ b.amountHtg | num }} HTG</div>
+              <div class="amount"><raf-icon class="float" name="cash" [size]="56" /> <raf-count-up [value]="b.amountHtg" [durationMs]="1400" /> HTG</div>
               @if (b.status === 'RUNNING') {
                 <div class="mine">{{ 'Tes clés : {n}/{total}' | t: { n: b.myKeys, total: b.keys.length } }}</div>
               } @else {
@@ -68,7 +69,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
                   ? 'Une clé se gagne avec un sans-faute en solo, pendant un abonnement.'
                   : 'Une clé se gagne avec un sans-faute dans une partie solo payante.') | t }}</p>
               @for (k of b.keys; track k.position) {
-                <div class="key">
+                <div class="key" [class.owned]="k.foundByMe">
                   <raf-key-medal [color]="k.color" [owned]="k.foundByMe" [label]="k.name" [size]="46" />
                   <div class="grow">
                     <strong>{{ k.position }}. {{ k.name }}</strong>
@@ -156,6 +157,12 @@ import { TopBarComponent } from '../../ui/top-bar.component';
     .rule { margin: 0 0 8px; font-weight: 700; font-size: 13.5px; color: var(--raf-ink-soft); }
     .note { margin: 10px 0 0; text-align: center; }
     .key { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 2px dashed var(--raf-p100); }
+    /* Cle trouvee : elle flotte et brille. */
+    .key.owned raf-key-medal { animation: raf-float 3.2s ease-in-out infinite, key-glow 2.4s ease-in-out infinite; }
+    @keyframes key-glow {
+      0%, 100% { filter: drop-shadow(0 0 0 rgba(255, 210, 60, 0)); }
+      50% { filter: drop-shadow(0 0 10px rgba(255, 210, 60, 0.95)); }
+    }
     .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .hint { margin: 2px 0; font-weight: 700; font-style: italic; white-space: pre-line; }
     .hint.extra { color: #1d5f9e; }

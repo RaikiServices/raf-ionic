@@ -9,6 +9,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { initials } from '../../core/format';
 import { InstallService } from '../../core/install.service';
 import { Invite } from '../../core/models';
+import { MotionService } from '../../core/motion.service';
 import { SoundService } from '../../core/sound.service';
 import { IconComponent } from '../../ui/icon.component';
 import { closeModal } from '../../ui/modal';
@@ -50,7 +51,7 @@ import { TPipe, t } from '../../core/i18n';
 
           <section class="panel panel-with-ribbon" data-guide="profile-account">
             <div class="ribbon blue">{{ 'Mon compte' | t }}</div>
-            <div class="list-row">
+            <div class="list-row" [class.stack-actions]="!u.emailVerified">
               <raf-icon name="mail" [size]="32" />
               <div class="grow">
                 <div class="row-title">{{ u.email }}</div>
@@ -59,14 +60,14 @@ import { TPipe, t } from '../../core/i18n';
               @if (u.emailVerified) {
                 <raf-icon name="check" [size]="26" />
               } @else {
-                <div class="email-actions">
-                  <button class="btn3d green sm" type="button" (click)="nav.navigateForward('/profil/email/code')">{{ 'Saisir le code' | t }}</button>
-                  <button class="btn3d sm" type="button" [disabled]="resending()" (click)="resendEmail()">{{ 'Renvoyer' | t }}</button>
-                  <button class="btn3d blue sm" type="button" (click)="nav.navigateForward('/profil/email')">{{ 'Corriger' | t }}</button>
+                <div class="actions-row">
+                  <button class="btn3d green" type="button" (click)="nav.navigateForward('/profil/email/code')">{{ 'Saisir le code' | t }}</button>
+                  <button class="btn3d" type="button" [disabled]="resending()" (click)="resendEmail()">{{ 'Renvoyer' | t }}</button>
+                  <button class="btn3d blue" type="button" (click)="nav.navigateForward('/profil/email')">{{ 'Corriger' | t }}</button>
                 </div>
               }
             </div>
-            <div class="list-row">
+            <div class="list-row" [class.stack-actions]="!u.phoneVerified">
               <raf-icon name="phone" [size]="32" />
               <div class="grow">
                 <div class="row-title">{{ u.phone }}</div>
@@ -77,11 +78,11 @@ import { TPipe, t } from '../../core/i18n';
               @if (u.phoneVerified) {
                 <raf-icon name="check" [size]="26" />
               } @else {
-                <div class="email-actions">
+                <div class="actions-row">
                   @if (u.emailVerified) {
-                    <button class="btn3d purple sm" type="button" (click)="nav.navigateForward('/profil/telephone')">{{ 'Vérifier' | t }}</button>
+                    <button class="btn3d purple" type="button" (click)="nav.navigateForward('/profil/telephone')">{{ 'Vérifier' | t }}</button>
                   }
-                  <button class="btn3d blue sm" type="button" (click)="nav.navigateForward('/profil/telephone/corriger')">{{ 'Corriger' | t }}</button>
+                  <button class="btn3d blue" type="button" (click)="nav.navigateForward('/profil/telephone/corriger')">{{ 'Corriger' | t }}</button>
                 </div>
               }
             </div>
@@ -98,6 +99,16 @@ import { TPipe, t } from '../../core/i18n';
               <raf-icon name="sound" [size]="32" />
               <span class="grow row-title">{{ 'Sons du jeu' | t }}</span>
               <ion-toggle [checked]="sound.enabled()" (ionChange)="sound.setEnabled($event.detail.checked)" [attr.aria-label]="'Sons du jeu' | t" />
+            </div>
+            <div class="list-row">
+              <raf-icon name="phone" [size]="32" />
+              <span class="grow row-title">{{ 'Vibrations' | t }}</span>
+              <ion-toggle [checked]="feedback.hapticsEnabled()" (ionChange)="feedback.setHaptics($event.detail.checked)" [attr.aria-label]="'Vibrations' | t" />
+            </div>
+            <div class="list-row">
+              <raf-icon name="star" [size]="32" />
+              <span class="grow row-title">{{ 'Animations réduites' | t }}</span>
+              <ion-toggle [checked]="motion.reduced()" (ionChange)="motion.setReduced($event.detail.checked)" [attr.aria-label]="'Animations réduites' | t" />
             </div>
             <button class="list-row clickable" type="button" data-guide="profile-notifications" (click)="nav.navigateForward('/alertes/reglages')">
               <raf-icon name="bell" [size]="32" />
@@ -258,7 +269,6 @@ import { TPipe, t } from '../../core/i18n';
       word-break: break-all;
       color: var(--raf-ink-soft);
     }
-    .email-actions { display: flex; flex-direction: column; gap: 6px; }
     // Discret volontairement : action rare et sans retour, a ne pas confondre avec la deconnexion.
     .delete-link {
       display: block;
@@ -287,7 +297,8 @@ export class ProfilePage {
   protected readonly nav = inject(NavController);
   protected readonly subscription = inject(SubscriptionStateService);
   private readonly apiService = inject(ApiService);
-  private readonly feedback = inject(FeedbackService);
+  protected readonly feedback = inject(FeedbackService);
+  protected readonly motion = inject(MotionService);
   protected readonly sound = inject(SoundService);
   private readonly install = inject(InstallService);
   protected readonly installed = computed(() => this.install.mode() === 'installed');

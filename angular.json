@@ -22,7 +22,7 @@
               "base": "www",
               "browser": ""
             },
-            "allowedCommonJsDependencies": ["qrcode"],
+            "allowedCommonJsDependencies": ["qrcode", "@xmldom/xmldom"],
             "index": "src/index.html",
             "polyfills": [
               "src/polyfills.ts"

@@ -12,7 +12,12 @@ export type SoundName =
   | 'win'
   | 'lose'
   | 'success'
-  | 'error';
+  | 'error'
+  | 'whoosh'
+  | 'star'
+  | 'coin'
+  | 'levelup'
+  | 'badge';
 
 const STORAGE_KEY = 'raf.sound';
 const MASTER_VOLUME = 0.5;
@@ -151,5 +156,31 @@ const SOUNDS: Record<SoundName, Tone[]> = {
   error: [
     { freq: 220, duration: 0.12, type: 'square', volume: 0.18 },
     { freq: 185, at: 0.13, duration: 0.22, type: 'square', volume: 0.18 },
+  ],
+  // Passage d'une etape a l'autre (fin de partie).
+  whoosh: [{ freq: 300, to: 900, duration: 0.16, type: 'triangle', volume: 0.18 }],
+  // Une etoile qui tombe.
+  star: [
+    { freq: 1319, duration: 0.08, type: 'sine', volume: 0.3 },
+    { freq: 1760, at: 0.05, duration: 0.14, type: 'sine', volume: 0.22 },
+  ],
+  // Pieces : tintements rapides.
+  coin: [
+    { freq: 1568, duration: 0.07, type: 'square', volume: 0.12 },
+    { freq: 2093, at: 0.07, duration: 0.18, type: 'square', volume: 0.12 },
+    { freq: 1568, at: 0.2, duration: 0.07, type: 'square', volume: 0.1 },
+    { freq: 2093, at: 0.27, duration: 0.2, type: 'square', volume: 0.1 },
+  ],
+  levelup: [
+    { freq: 523, at: 0, duration: 0.1, type: 'square', volume: 0.16 },
+    { freq: 659, at: 0.09, duration: 0.1, type: 'square', volume: 0.16 },
+    { freq: 784, at: 0.18, duration: 0.1, type: 'square', volume: 0.16 },
+    { freq: 1047, at: 0.27, duration: 0.1, type: 'square', volume: 0.16 },
+    { freq: 1319, at: 0.36, duration: 0.45, type: 'triangle', volume: 0.4 },
+    { freq: 1568, at: 0.36, duration: 0.45, type: 'sine', volume: 0.25 },
+  ],
+  badge: [
+    { freq: 880, to: 1760, duration: 0.18, type: 'sine', volume: 0.3 },
+    { freq: 2637, at: 0.16, duration: 0.3, type: 'sine', volume: 0.18 },
   ],
 };

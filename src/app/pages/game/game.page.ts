@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnDestroy, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { gsap } from 'gsap';
 import { AuthService } from '../../core/auth.service';
 import { ActivatedRoute } from '@angular/router';
 import { IonContent, IonIcon, IonModal, IonRouterOutlet, NavController, Platform } from '@ionic/angular/standalone';
@@ -8,8 +9,12 @@ import { ApiService } from '../../core/api.service';
 import { errorCode, errorMessage } from '../../core/errors';
 import { FeedbackService } from '../../core/feedback.service';
 import { CurrentQuestion, GameAnswer, GameQuestion, GameResult, GameStart, GameTurn, Progress, Quiz, soloPlaysLeft } from '../../core/models';
-import { ProgressGain, progressGain } from '../../core/progress';
-import { ProgressGainComponent } from '../../ui/progress-gain.component';
+import { BADGES, MISSIONS, ProgressGain, TITLES, progressGain } from '../../core/progress';
+import { MissionId } from '../../core/models';
+import { FxService } from '../../core/fx.service';
+import { MotionService } from '../../core/motion.service';
+import { CountUpComponent } from '../../ui/count-up.component';
+import { RaysCenterDirective } from '../../ui/rays-center.directive';
 import { PlayerStateService } from '../../core/player-state.service';
 import { SoundService } from '../../core/sound.service';
 import { storage } from '../../core/storage';
@@ -21,6 +26,9 @@ import { closeModal } from '../../ui/modal';
 import { NumPipe } from '../../ui/pipes';
 import { SubscriptionStateService } from '../../core/subscription-state.service';
 import { TPipe, t } from '../../core/i18n';
+
+/** Fin de partie en etapes : chacune s'anime puis attend un toucher ; les etapes vides sont sautees. */
+export type ResultStep = 'score' | 'reward' | 'progress' | 'badges' | 'recap';
 
 type Phase = 'loading' | 'intro' | 'countdown' | 'starting' | 'playing' | 'submitting' | 'result' | 'failed';
 
@@ -68,9 +76,9 @@ const MISSED_FLASH_MS = 700;
  */
 @Component({
   selector: 'raf-game',
-  imports: [TPipe, IonContent, IonIcon, IonModal, IconComponent, InstagramCardComponent, NumPipe, ProgressGainComponent, CommunityComponent, KeyMedalComponent],
+  imports: [TPipe, IonContent, IonIcon, IonModal, IconComponent, InstagramCardComponent, NumPipe, CountUpComponent, RaysCenterDirective, CommunityComponent, KeyMedalComponent],
   templateUrl: './game.page.html',
-  styleUrl: './game.page.scss',
+  styleUrls: ['./game.page.scss', './game-result.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GamePage implements OnDestroy {
@@ -126,10 +134,55 @@ export class GamePage implements OnDestroy {
   protected readonly questionRemainingMs = signal(0);
   protected readonly result = signal<GameResult | null>(null);
   protected readonly previousBest = signal<number | null>(null);
-  protected readonly shownScore = signal(0);
   /** XP, niveau, missions et badges gagnes pendant la partie. */
   protected readonly gain = signal<ProgressGain | null>(null);
   private progressBefore: Progress | null = null;
+
+  // --- Fin de partie en etapes ------------------------------------------------------
+  private readonly fx = inject(FxService);
+  private readonly motion = inject(MotionService);
+  private readonly injector = inject(Injector);
+  private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
+  protected readonly titles = TITLES;
+  protected readonly missions = MISSIONS;
+  protected readonly badges = BADGES;
+  protected readonly step = signal<ResultStep>('score');
+  /** L'animation de l'etape est finie : « Touche pour continuer » s'affiche. */
+  protected readonly canContinue = signal(false);
+  /** Niveau affiche sur la barre d'XP : l'ancien, jusqu'a ce que la barre deborde. */
+  protected readonly levelShown = signal(0);
+  private stepTimeline: gsap.core.Timeline | null = null;
+
+  protected readonly hasReward = computed(() => {
+    const r = this.result();
+    return !!r && ((r.won && !this.subscriptionMode()) || !!r.cashbackCredits || !!r.keyFound);
+  });
+  protected readonly steps = computed<ResultStep[]>(() => {
+    if (!this.result()) {
+      return [];
+    }
+    const g = this.gain();
+    const list: ResultStep[] = ['score'];
+    if (this.hasReward()) {
+      list.push('reward');
+    }
+    if (g && (g.xp > 0 || g.levelUp)) {
+      list.push('progress');
+    }
+    if (g && (g.missionsDone.length || g.newBadges.length)) {
+      list.push('badges');
+    }
+    list.push('recap');
+    return list;
+  });
+  protected readonly resultTitle = computed(() => {
+    const r = this.result();
+    const stars = this.stars();
+    if (r?.gameMode === 'SOLO') {
+      return r.won || this.perfect() ? 'Sans-faute !' : stars >= 2 ? 'Presque !' : stars === 1 ? 'Bien joué !' : 'Pas cette fois';
+    }
+    return stars >= 2 ? 'Bravo !' : stars === 1 ? 'Bien joué !' : 'Partie terminée';
+  });
 
   private readonly content = viewChild(IonContent);
   private readonly quitModal = viewChild('quitModal', { read: IonModal });
@@ -165,7 +218,7 @@ export class GamePage implements OnDestroy {
   protected readonly hurry = computed(
     () =>
       this.phase() === 'playing' &&
-      this.questionRemainingMs() <= Math.min(3_000, this.questionDurationMs() * 0.4),
+      this.questionRemainingMs() <= Math.min(5_000, this.questionDurationMs() * 0.4),
   );
   protected readonly canAfford = computed(() => {
     const wallet = this.state.wallet();
@@ -185,6 +238,179 @@ export class GamePage implements OnDestroy {
     const before = this.previousBest();
     return !this.solo() && !!r && r.score != null && before != null && r.score > before;
   });
+
+  /**
+   * Solo : encore une partie possible aujourd'hui sur ce sujet (playsLeft compte encore
+   * celle qui vient d'etre jouee). Mode payant : seulement si le joueur peut payer.
+   */
+  protected readonly canReplaySolo = computed(() => {
+    const left = this.playsLeft();
+    if (!this.solo() || (left !== null && left <= 1)) {
+      return false;
+    }
+    return this.subscriptionMode() || !!this.quiz()?.free || this.canAfford();
+  });
+
+  /** Solo : retour a l'ecran d'avant-partie (regles, limites et prix rafraichis). */
+  protected replaySolo(): void {
+    this.stepTimeline?.kill();
+    this.result.set(null);
+    this.game.set(null);
+    this.question.set(null);
+    this.answers = [];
+    this.phase.set('loading');
+    void this.prepare();
+  }
+
+  protected missionTarget(id: MissionId): number {
+    return id === 'CORRECT_TEN' ? 10 : id === 'TWO_SUBJECTS' ? 2 : 1;
+  }
+
+  /** Toucher l'ecran : termine vite l'animation en cours, sinon passe a l'etape suivante. */
+  protected advance(): void {
+    if (this.step() === 'recap') {
+      return;
+    }
+    if (this.stepTimeline?.isActive()) {
+      // Avance rapide : les sons et effets de l'etape se jouent quand meme.
+      this.stepTimeline.timeScale(5);
+      return;
+    }
+    const list = this.steps();
+    this.goToStep(list[list.indexOf(this.step()) + 1] ?? 'recap');
+  }
+
+  protected skipSteps(event: Event): void {
+    event.stopPropagation();
+    this.feedback.tap();
+    this.goToStep('recap');
+  }
+
+  private goToStep(step: ResultStep): void {
+    this.stepTimeline?.kill();
+    this.stepTimeline = null;
+    this.canContinue.set(false);
+    this.step.set(step);
+    if (step !== 'score') {
+      this.sound.play('whoosh');
+      this.feedback.impact('light');
+    }
+    void this.content()?.scrollToTop(0);
+    afterNextRender(() => this.animateStep(step), { injector: this.injector });
+  }
+
+  /** Entree de l'etape : elements [data-in] en cascade, puis l'effet propre a l'etape. */
+  private animateStep(step: ResultStep): void {
+    const root = this.stage()?.nativeElement;
+    const r = this.result();
+    if (!root || !r || this.step() !== step) {
+      return;
+    }
+    const g = this.gain();
+    if (step === 'progress' && g) {
+      this.levelShown.set(g.levelUp ? g.level - 1 : g.level);
+    }
+    if (this.motion.reduced()) {
+      this.levelShown.set(g?.level ?? 0);
+      this.stepEffects(step, root, null);
+      this.canContinue.set(true);
+      return;
+    }
+    const tl = gsap.timeline({ onComplete: () => this.canContinue.set(true) });
+    this.stepTimeline = tl;
+    const items = root.querySelectorAll('[data-in]');
+    if (items.length) {
+      tl.from(items, { y: 36, opacity: 0, scale: 0.85, duration: 0.45, ease: 'back.out(1.8)', stagger: 0.12 });
+    }
+    this.stepEffects(step, root, tl);
+  }
+
+  private stepEffects(step: ResultStep, root: HTMLElement, tl: gsap.core.Timeline | null): void {
+    const r = this.result()!;
+    const g = this.gain();
+    const at = (el: Element | null) => el ?? undefined;
+    switch (step) {
+      case 'score': {
+        const stars = Array.from(root.querySelectorAll<HTMLElement>('.star'));
+        stars.forEach((el, i) => {
+          const lit = i < this.stars();
+          const time = 0.3 + i * 0.25;
+          tl?.from(el, { scale: 0, rotation: -140, duration: 0.5, ease: 'back.out(2.6)' }, time);
+          if (lit) {
+            const fire = () => {
+              this.sound.play('star');
+              this.feedback.impact(i === 2 ? 'medium' : 'light');
+              void this.fx.sparkle(el, 16);
+            };
+            tl ? tl.call(fire, [], time + 0.3) : undefined;
+          }
+        });
+        if (this.perfect() || r.won) {
+          tl ? tl.call(() => void this.fx.confetti(at(root.querySelector('.stars'))), [], '>') : undefined;
+        }
+        // Le temps du compteur de score.
+        tl?.to({}, { duration: 0.5 });
+        break;
+      }
+      case 'reward': {
+        const amount = root.querySelector<HTMLElement>('.reward-amount');
+        const key = root.querySelector<HTMLElement>('.key-found');
+        const fire = () => {
+          if (amount) {
+            this.feedback.celebrate('coin', 'heavy');
+            const from = { x: window.innerWidth / 2, y: window.innerHeight * 0.95 };
+            void this.fx.coins(from, amount, 12, r.cashbackCredits && !r.won ? 'coin' : 'cash', () => {
+              gsap.fromTo(amount, { scale: 1.18 }, { scale: 1, duration: 0.25, ease: 'back.out(3)', overwrite: true });
+            });
+          }
+          if (key) {
+            this.feedback.celebrate('badge', 'heavy');
+            void this.fx.confetti(key, 90);
+            void this.fx.sparkle(key.querySelector('raf-key-medal') ?? key, 24, 0xfff1a8);
+          }
+        };
+        tl ? tl.call(fire, [], 0.35) : fire();
+        tl?.to({}, { duration: 1.2 });
+        break;
+      }
+      case 'progress': {
+        if (!g) {
+          break;
+        }
+        const fill = root.querySelector<HTMLElement>('.xp-fill');
+        const banner = root.querySelector<HTMLElement>('.level-up');
+        this.sound.play('success');
+        if (!tl || !fill) {
+          break;
+        }
+        tl.fromTo(fill, { width: `${g.barFrom * 100}%` }, { width: g.levelUp ? '100%' : `${g.barTo * 100}%`, duration: 1, ease: 'power2.out' }, 0.5);
+        if (g.levelUp) {
+          tl.call(() => {
+            this.levelShown.set(g.level);
+            this.feedback.celebrate('levelup', 'heavy');
+            void this.fx.confetti(fill, 140);
+          });
+          tl.fromTo(fill, { width: '0%' }, { width: `${g.barTo * 100}%`, duration: 0.6, ease: 'power2.out' });
+          if (banner) {
+            tl.fromTo(banner, { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2.2)' }, '<');
+          }
+        }
+        break;
+      }
+      case 'badges': {
+        root.querySelectorAll<HTMLElement>('.unlock').forEach((el, i) => {
+          const fire = () => {
+            this.feedback.celebrate(el.classList.contains('badge') ? 'badge' : 'success', 'medium');
+            void this.fx.sparkle(el.querySelector('raf-icon') ?? el, 20, 0xd6b3ff);
+          };
+          tl ? tl.call(fire, [], 0.3 + i * 0.12) : undefined;
+        });
+        break;
+      }
+      case 'recap':
+        break;
+    }
+  }
 
   // BATCH : reponses donnees et chrono de reference.
   private answers: GameAnswer[] = [];
@@ -395,6 +621,7 @@ export class GamePage implements OnDestroy {
     }
     this.showBatchQuestion();
     this.phase.set('playing');
+    this.fx.warmUp();
     this.startTimer();
   }
 
@@ -549,6 +776,7 @@ export class GamePage implements OnDestroy {
     // Tic a chaque seconde de la fin du chrono (bandeau rouge « hurry »).
     if (this.hurry() && this.seconds() !== this.lastTickSecond && remaining > 0) {
       this.lastTickSecond = this.seconds();
+      this.feedback.impact('light');
       this.sound.play('tick');
     }
     if (remaining <= 0) {
@@ -576,13 +804,15 @@ export class GamePage implements OnDestroy {
     }
   }
 
-  protected choose(choiceId: number): void {
+  protected choose(choiceId: number, event?: Event): void {
     const question = this.question();
     if (!question || this.phase() !== 'playing' || this.picked() !== null) {
       return;
     }
     // Son neutre : la reponse est enregistree, sans dire si elle est juste (revelation differee).
     this.feedback.tap('answer');
+    this.feedback.impact('medium');
+    this.fx.press(event?.currentTarget as Element | undefined);
     this.picked.set(choiceId);
 
     if (this.game()?.playMode === 'SEQUENTIAL') {
@@ -631,26 +861,14 @@ export class GamePage implements OnDestroy {
       .catch(() => undefined);
     this.result.set(result);
     this.phase.set('result');
+    this.goToStep('score');
     const lost = result.gameMode === 'SOLO' && !result.won;
     void this.feedback.buzz(lost ? 'warning' : 'success');
     this.sound.play(lost ? 'lose' : 'win');
-    this.animateScore(result.score ?? 0);
     void this.state.refreshWallet();
     if (result.gameMode !== 'SOLO') {
       void this.refreshTickets();
     }
-  }
-
-  private animateScore(target: number): void {
-    const steps = 24;
-    let step = 0;
-    const timer = setInterval(() => {
-      step++;
-      this.shownScore.set(Math.round((target * step) / steps));
-      if (step >= steps) {
-        clearInterval(timer);
-      }
-    }, 40);
   }
 
   private async refreshTickets(): Promise<void> {
@@ -701,6 +919,7 @@ export class GamePage implements OnDestroy {
 
   protected replay(): void {
     this.previousBest.set(Math.max(this.previousBest() ?? 0, this.result()?.score ?? 0));
+    this.stepTimeline?.kill();
     this.result.set(null);
     this.game.set(null);
     this.question.set(null);

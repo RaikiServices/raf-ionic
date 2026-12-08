@@ -11,7 +11,7 @@
           <span class="counter-value">{{ index() + 1 }}<small>/{{ total() }}</small></span>
         </div>
         <div class="spacer"></div>
-        <div class="timer" [class.hurry]="hurry()">
+        <div class="timer" [class.warn]="timeRatio() <= 0.5" [class.hurry]="hurry()">
           <svg viewBox="0 0 64 64" aria-hidden="true">
             <circle class="track" cx="32" cy="32" r="27" />
             <circle class="progress" cx="32" cy="32" r="27" pathLength="100" [attr.stroke-dasharray]="timeRatio() * 100 + ' 100'" />
@@ -137,7 +137,7 @@
                 <p class="question-text">{{ current.text }}</p>
               </section>
 
-              <div class="choices" [class.duo]="current.type === 'TRUE_FALSE'">
+              <div class="choices stagger" [class.duo]="current.type === 'TRUE_FALSE'">
                 @for (c of current.choices; track c.id; let i = $index) {
                   <button
                     class="btn3d choice"
@@ -147,7 +147,7 @@
                     [class.pressed]="picked() === c.id"
                     [class.faded]="picked() !== null && picked() !== c.id"
                     type="button"
-                    (click)="choose(c.id)"
+                    (click)="choose(c.id, $event)"
                   >
                     @if (current.type !== 'TRUE_FALSE') {
                       <span class="letter">{{ letters[i] }}</span>
@@ -181,97 +181,209 @@
 
       @case ('result') {
         @if (result(); as r) {
-          <div class="result">
+          <div class="result" rafRaysCenter #stage (click)="advance()" [class.recap-mode]="step() === 'recap'">
             <div class="rays" aria-hidden="true"></div>
-            @if (r.gameMode === 'SOLO') {
-              <h1 class="title-stroke result-title pop-in">{{ (r.won || perfect() ? 'Sans-faute !' : stars() >= 2 ? 'Presque !' : stars() === 1 ? 'Bien joué !' : 'Pas cette fois') | t }}</h1>
-            } @else {
-              <h1 class="title-stroke result-title pop-in">{{ (stars() >= 2 ? 'Bravo !' : stars() === 1 ? 'Bien joué !' : 'Partie terminée') | t }}</h1>
+            @if (step() !== 'recap') {
+              <div class="step-bar">
+                <div class="dots" aria-hidden="true">
+                  @for (s of steps(); track s) {
+                    <span [class.on]="s === step()"></span>
+                  }
+                </div>
+                <button class="skip" type="button" (click)="skipSteps($event)">{{ 'Passer' | t }} <ion-icon name="play-forward" /></button>
+              </div>
             }
-            <div class="stars">
-              @for (s of [1, 2, 3]; track s) {
-                <raf-icon class="star pop-in" [class.mid]="s === 2" [style.animation-delay.ms]="200 + s * 180" [name]="s <= stars() ? 'star' : 'star-empty'" [size]="s === 2 ? 84 : 64" />
-              }
-            </div>
-            <section class="panel score-panel slide-up">
-              @if (r.won) {
-                <div class="ribbon green">{{ 'Gagné !' | t }}</div>
-              } @else if (newRecord()) {
-                <div class="ribbon gold">{{ 'Nouveau record !' | t }}</div>
+
+            @switch (step()) {
+              @case ('score') {
+                <div class="step">
+                  <h1 data-in class="title-stroke result-title">{{ resultTitle() | t }}</h1>
+                  <div class="stars">
+                    @for (s of [1, 2, 3]; track s) {
+                      <raf-icon class="star" [class.mid]="s === 2" [name]="s <= stars() ? 'star' : 'star-empty'" [size]="s === 2 ? 96 : 72" />
+                    }
+                  </div>
+                  <section data-in data-rays-center class="panel score-panel">
+                    @if (newRecord()) {
+                      <div class="ribbon gold">{{ 'Nouveau record !' | t }}</div>
+                    }
+                    @if (r.gameMode === 'SOLO') {
+                      <div class="score-label">{{ 'Bonnes réponses' | t }}</div>
+                      <div class="score"><raf-count-up [value]="r.correctCount ?? 0" [durationMs]="700" [delayMs]="900" /><small>/{{ total() }}</small></div>
+                    } @else {
+                      <div class="score-label">{{ 'Score' | t }}</div>
+                      <div class="score"><raf-count-up [value]="r.score ?? 0" [durationMs]="1200" [delayMs]="900" /></div>
+                      <div class="score-sub">{{ ((r.correctCount ?? 0) > 1 ? '{n} bonnes réponses sur {total}' : '{n} bonne réponse sur {total}') | t: { n: r.correctCount ?? 0, total: total() } }}</div>
+                    }
+                  </section>
+                </div>
               }
 
-              @if (r.gameMode === 'SOLO') {
-                <div class="score-label">{{ 'Bonnes réponses' | t }}</div>
-                <div class="score">{{ r.correctCount ?? 0 }}<small>/{{ total() }}</small></div>
-                <raf-progress-gain [gain]="gain()" />
-                @if (subscriptionMode()) {
-                  @if (r.subscriptionTeaser) {
-                    <div class="teaser pop-in">
-                      <raf-icon class="float" name="key" [size]="56" />
-                      <strong>{{ 'Avec un abonnement, ce sans-faute aurait pu te rapporter une clé.' | t }}</strong>
-                      <button class="btn3d gold block" type="button" (click)="openSubscription()">{{ 'Voir les abonnements' | t }}</button>
+              @case ('reward') {
+                <div class="step">
+                  @if (r.won && !subscriptionMode()) {
+                    <div data-in data-rays-center class="reward">
+                      <div class="ribbon green">{{ 'Gagné !' | t }}</div>
+                      <raf-icon class="reward-icon float" name="cash" [size]="110" />
+                      <div class="reward-amount">+<raf-count-up [value]="quiz()?.soloPrizeHtg ?? 0" [durationMs]="1400" [delayMs]="500" /> HTG</div>
+                      <p class="reward-text">{{ 'Ton prix est déjà sur ton solde de gains, retirable vers MonCash, NatCash ou au guichet.' | t }}</p>
                     </div>
-                  } @else if (!r.keyFound) {
-                    <p class="note">{{ (perfect() ? 'Sans-faute ! Bravo, tu maîtrises ce sujet.' : 'Ta partie compte pour ton XP et tes missions. Retente ta chance pour le sans-faute !') | t }}</p>
+                  } @else if (r.cashbackCredits) {
+                    <div data-in data-rays-center class="reward">
+                      <raf-icon class="reward-icon float" name="coin" [size]="100" />
+                      <div class="reward-amount coin">{{ '+{n} crédits rendus' | t: { n: r.cashbackCredits } }}</div>
+                      <p class="reward-text">{{ 'Une seule erreur : une partie du prix de ta partie te revient en crédits. Le sans-faute, ce sera pour la prochaine fois !' | t }}</p>
+                    </div>
                   }
-                  @if (canPlayMore() && playsLeft() !== null && playsLeft()! <= 1) {
-                    <p class="note">{{ 'C’était ta dernière partie du jour sur ce sujet.' | t }}
-                      <button class="link-btn" type="button" (click)="openSubscription()">{{ 'Jouer plus avec un abonnement' | t }}</button></p>
-                  }
-                } @else if (r.won) {
-                  <div class="prize-won"><raf-icon name="cash" [size]="34" /> +{{ quiz()?.soloPrizeHtg | num }} HTG</div>
-                  <p class="note">{{ 'Ton prix est déjà sur ton solde de gains, retirable vers MonCash, NatCash ou au guichet.' | t }}</p>
-                } @else if (r.cashbackCredits) {
-                  <div class="prize-won"><raf-icon name="coin" [size]="34" /> {{ '+{n} crédits rendus' | t: { n: r.cashbackCredits } }}</div>
-                  <p class="note">{{ 'Une seule erreur : une partie du prix de ta partie te revient en crédits. Le sans-faute, ce sera pour la prochaine fois !' | t }}</p>
-                } @else {
-                  <p class="note">{{ 'Il fallait un sans-faute pour gagner. Ta partie compte quand même pour ton XP et tes missions. Reviens demain pour retenter ce sujet, ou entraîne-toi gratuitement !' | t }}</p>
-                }
-                @if (r.keyFound; as k) {
-                  <div class="key-found pop-in">
-                    <raf-key-medal class="float" [color]="k.color" [label]="k.name" [size]="96" />
-                    <strong>{{ 'Tu as trouvé la clé « {nom} » !' | t: { nom: k.name } }}</strong>
-                    @if (k.wonBounty) {
-                      <span>{{ 'Tu as toutes les clés : tu remportes la prime de {n} HTG !' | t: { n: k.amountHtg } }}</span>
-                    } @else {
-                      <span>{{ 'Tes clés : {n}/{total}' | t: { n: k.myKeys, total: k.totalKeys } }}</span>
-                    }
-                    <button class="btn3d block" type="button" (click)="openHunt()">{{ 'Voir la chasse' | t }}</button>
-                  </div>
-                }
-                <div class="result-actions">
-                  <button class="btn3d blue" type="button" (click)="leave()">{{ 'Autres sujets' | t }}</button>
-                </div>
-                <raf-instagram-card [variant]="quiz()?.free ? 'thanks' : 'news'" />
-              } @else {
-                <div class="score-label">{{ 'Score' | t }}</div>
-                <div class="score">{{ shownScore() }}</div>
-                <div class="score-sub">{{ ((r.correctCount ?? 0) > 1 ? '{n} bonnes réponses sur {total}' : '{n} bonne réponse sur {total}') | t: { n: r.correctCount ?? 0, total: total() } }}</div>
-                <raf-progress-gain [gain]="gain()" />
-                @if (r.bestScore != null) {
-                  <div class="best"><raf-icon name="crown" [size]="26" /> {{ 'Ton meilleur score :' | t }} <strong>{{ r.bestScore }}</strong></div>
-                }
-                <p class="note">{{ 'Le classement et le corrigé seront publiés à la fin du quiz. Seul ton meilleur score compte.' | t }}</p>
-                <!-- Quiz gratuit : un seul ticket, pas de nouvel essai a acheter. -->
-                @if (quiz()?.free && activeTickets() === 0) {
-                  <div class="result-actions">
-                    <button class="btn3d blue" type="button" (click)="leave()">{{ 'Retour' | t }}</button>
-                  </div>
-                } @else {
-                  <div class="result-actions two">
-                    <button class="btn3d blue" type="button" (click)="leave()">{{ 'Retour' | t }}</button>
-                    <button class="btn3d" type="button" (click)="replay()">
-                      @if (activeTickets() > 0) {
-                        <raf-icon name="play" [size]="22" /> {{ 'Rejouer' | t }}
+                  @if (r.keyFound; as k) {
+                    <div data-in data-rays-center class="key-found">
+                      <raf-key-medal class="float" [color]="k.color" [label]="k.name" [size]="120" />
+                      <strong>{{ 'Tu as trouvé la clé « {nom} » !' | t: { nom: k.name } }}</strong>
+                      @if (k.wonBounty) {
+                        <span>{{ 'Tu as toutes les clés : tu remportes la prime de {n} HTG !' | t: { n: k.amountHtg } }}</span>
                       } @else {
-                        <raf-icon name="ticket" [size]="26" /> {{ 'Rejouer' | t }}
+                        <span>{{ 'Tes clés : {n}/{total}' | t: { n: k.myKeys, total: k.totalKeys } }}</span>
                       }
-                    </button>
+                    </div>
+                  }
+                </div>
+              }
+
+              @case ('progress') {
+                @if (gain(); as g) {
+                  <div class="step">
+                    <div data-in class="xp-big">+<raf-count-up [value]="g.xp" [durationMs]="900" [delayMs]="400" /> XP</div>
+                    <section data-in data-rays-center class="panel level-card">
+                      <div class="level-row">
+                        <span class="level-badge">{{ 'Niveau {n}' | t: { n: levelShown() } }}</span>
+                        <span class="level-title">{{ titles[g.title] | t }}</span>
+                      </div>
+                      <div class="xp-bar"><div class="xp-fill" [style.width.%]="g.barTo * 100"></div></div>
+                      <div class="xp-text" [class.hidden]="levelShown() !== g.level">{{ g.levelXp }} / {{ g.levelXpNeeded }} XP</div>
+                    </section>
+                    @if (g.levelUp) {
+                      <div class="level-up">
+                        <raf-icon name="star" [size]="34" />
+                        <span>{{ 'Niveau {n} atteint ! Tu es {titre}.' | t: { n: g.level, titre: (titles[g.title] | t) } }}</span>
+                      </div>
+                    }
                   </div>
                 }
-                <raf-instagram-card [variant]="quiz()?.free ? 'thanks' : 'news'" />
               }
-            </section>
+
+              @case ('badges') {
+                @if (gain(); as g) {
+                  <div class="step">
+                    <h2 data-in class="title-stroke step-title">{{ 'Bravo !' | t }}</h2>
+                    @for (m of g.missionsDone; track m) {
+                      <div data-in data-rays-center class="unlock mission">
+                        <raf-icon name="check" [size]="44" />
+                        <div><small>{{ 'Mission réussie' | t }}</small><strong>{{ missions[m].text | t: { n: missionTarget(m) } }}</strong></div>
+                      </div>
+                    }
+                    @for (b of g.newBadges; track b) {
+                      <div data-in data-rays-center class="unlock badge">
+                        <raf-icon [name]="badges[b].icon" [size]="56" />
+                        <div><small>{{ 'Nouveau badge' | t }}</small><strong>{{ badges[b].title | t }}</strong></div>
+                      </div>
+                    }
+                  </div>
+                }
+              }
+
+              @case ('recap') {
+                <div class="step recap">
+                  <section data-in data-rays-center class="panel recap-head">
+                    <div class="recap-stars" aria-hidden="true">
+                      @for (s of [1, 2, 3]; track s) {
+                        <raf-icon [name]="s <= stars() ? 'star' : 'star-empty'" [size]="s === 2 ? 40 : 32" />
+                      }
+                    </div>
+                    <h2 class="title-stroke recap-title">{{ resultTitle() | t }}</h2>
+                    @if (r.gameMode === 'SOLO') {
+                      <div class="recap-score">{{ r.correctCount ?? 0 }}<small>/{{ total() }}</small></div>
+                    } @else {
+                      <div class="recap-score">{{ r.score ?? 0 | num }}</div>
+                      <div class="score-sub">{{ ((r.correctCount ?? 0) > 1 ? '{n} bonnes réponses sur {total}' : '{n} bonne réponse sur {total}') | t: { n: r.correctCount ?? 0, total: total() } }}</div>
+                    }
+                    <div class="chips">
+                      @if (gain()?.xp) {
+                        <span class="chip xp">+{{ gain()!.xp }} XP</span>
+                      }
+                      @if (gain()?.levelUp) {
+                        <span class="chip level"><raf-icon name="star" [size]="18" /> {{ 'Niveau {n}' | t: { n: gain()!.level } }}</span>
+                      }
+                      @if (r.won && !subscriptionMode()) {
+                        <span class="chip cash"><raf-icon name="cash" [size]="18" /> +{{ quiz()?.soloPrizeHtg | num }} HTG</span>
+                      }
+                      @if (r.cashbackCredits) {
+                        <span class="chip coin"><raf-icon name="coin" [size]="18" /> +{{ r.cashbackCredits }}</span>
+                      }
+                      @if (r.keyFound; as k) {
+                        <span class="chip key"><raf-icon name="key" [size]="18" /> {{ k.myKeys }}/{{ k.totalKeys }}</span>
+                      }
+                      @if (r.gameMode !== 'SOLO' && r.bestScore != null) {
+                        <span class="chip best"><raf-icon name="crown" [size]="18" /> {{ 'Record : {n}' | t: { n: r.bestScore } }}</span>
+                      }
+                    </div>
+                  </section>
+
+                  @if (r.gameMode === 'SOLO') {
+                    @if (subscriptionMode()) {
+                      @if (r.subscriptionTeaser) {
+                        <div data-in class="teaser">
+                          <raf-icon class="float" name="key" [size]="56" />
+                          <strong>{{ 'Avec un abonnement, ce sans-faute aurait pu te rapporter une clé.' | t }}</strong>
+                          <button class="btn3d gold block" type="button" (click)="openSubscription()">{{ 'Voir les abonnements' | t }}</button>
+                        </div>
+                      } @else if (!r.keyFound) {
+                        <p data-in class="note">{{ (perfect() ? 'Sans-faute ! Bravo, tu maîtrises ce sujet.' : 'Ta partie compte pour ton XP et tes missions. Retente ta chance pour le sans-faute !') | t }}</p>
+                      }
+                      @if (canPlayMore() && playsLeft() !== null && playsLeft()! <= 1) {
+                        <p data-in class="note">{{ 'C’était ta dernière partie du jour sur ce sujet.' | t }}
+                          <button class="link-btn" type="button" (click)="openSubscription()">{{ 'Jouer plus avec un abonnement' | t }}</button></p>
+                      }
+                    } @else if (!r.won && !r.cashbackCredits) {
+                      <p data-in class="note">{{ 'Il fallait un sans-faute pour gagner. Ta partie compte quand même pour ton XP et tes missions. Reviens demain pour retenter ce sujet, ou entraîne-toi gratuitement !' | t }}</p>
+                    }
+                    @if (r.keyFound) {
+                      <button data-in class="btn3d gold block" type="button" (click)="openHunt()"><raf-icon name="key" [size]="22" /> {{ 'Voir la chasse' | t }}</button>
+                    }
+                    <div data-in class="result-actions" [class.two]="canReplaySolo()">
+                      <button class="btn3d blue" type="button" (click)="leave()">{{ 'Autres sujets' | t }}</button>
+                      @if (canReplaySolo()) {
+                        <button class="btn3d" type="button" (click)="replaySolo()"><raf-icon name="play" [size]="22" /> {{ 'Rejouer' | t }}</button>
+                      }
+                    </div>
+                    <raf-instagram-card data-in [variant]="quiz()?.free ? 'thanks' : 'news'" />
+                  } @else {
+                    <p data-in class="note">{{ 'Le classement et le corrigé seront publiés à la fin du quiz. Seul ton meilleur score compte.' | t }}</p>
+                    <!-- Quiz gratuit : un seul ticket, pas de nouvel essai a acheter. -->
+                    @if (quiz()?.free && activeTickets() === 0) {
+                      <div data-in class="result-actions">
+                        <button class="btn3d blue" type="button" (click)="leave()">{{ 'Retour' | t }}</button>
+                      </div>
+                    } @else {
+                      <div data-in class="result-actions two">
+                        <button class="btn3d blue" type="button" (click)="leave()">{{ 'Retour' | t }}</button>
+                        <button class="btn3d" type="button" (click)="replay()">
+                          @if (activeTickets() > 0) {
+                            <raf-icon name="play" [size]="22" /> {{ 'Rejouer' | t }}
+                          } @else {
+                            <raf-icon name="ticket" [size]="26" /> {{ 'Rejouer' | t }}
+                          }
+                        </button>
+                      </div>
+                    }
+                    <raf-instagram-card data-in [variant]="quiz()?.free ? 'thanks' : 'news'" />
+                  }
+                </div>
+              }
+            }
+
+            @if (step() !== 'recap') {
+              <div class="tap-hint" [class.show]="canContinue()" aria-hidden="true">{{ 'Touche pour continuer' | t }}</div>
+            }
           </div>
         }
       }

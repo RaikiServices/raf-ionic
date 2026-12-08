@@ -38,12 +38,12 @@ import { TopBarComponent } from '../../ui/top-bar.component';
           <h2 class="badges-title title-stroke sm">{{ 'Badges' | t }}</h2>
           <div class="badges stagger">
             @for (b of p.badges; track b.id) {
-              <div class="badge" [class.got]="b.achieved">
+              <div class="badge" [class.got]="b.achieved" [class.sheen]="b.achieved">
                 <raf-icon [name]="b.achieved ? badges[b.id].icon : 'lock'" [size]="40" />
                 <div class="b-title">{{ badges[b.id].title | t }}</div>
                 <div class="b-text">{{ badges[b.id].text | t: { n: (b.target | num) } }}</div>
                 @if (!b.achieved && b.target > 1) {
-                  <div class="b-bar"><div class="b-fill" [style.width.%]="(b.progress / b.target) * 100"></div></div>
+                  <div class="b-bar"><div class="b-fill grow-in" [style.width.%]="(b.progress / b.target) * 100"></div></div>
                   <div class="b-count">{{ b.progress | num }} / {{ b.target | num }}</div>
                 }
               </div>
@@ -72,6 +72,8 @@ import { TopBarComponent } from '../../ui/top-bar.component';
       filter: grayscale(0.9);
       opacity: 0.75;
     }
+    /* Garde le delai de cascade de .stagger, change seulement l'animation. */
+    .badges > .badge.got { animation-name: raf-flip-in; animation-duration: 0.6s; }
     .badge.got {
       filter: none;
       opacity: 1;

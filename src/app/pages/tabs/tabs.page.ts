@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
 import { IonTabBar, IonTabButton, IonTabs } from '@ionic/angular/standalone';
 
 import { FeedbackService } from '../../core/feedback.service';
@@ -31,9 +31,9 @@ import { TPipe } from '../../core/i18n';
         </ion-tab-button>
         <ion-tab-button tab="alertes" data-guide="tab-alertes">
           <span class="tile">
-            <raf-icon name="bell" [size]="32" />
+            <raf-icon name="bell" [size]="32" [class.ring]="ringing()" />
             @if (state.unread() > 0) {
-              <span class="badge-count">{{ state.unread() > 99 ? '99+' : state.unread() }}</span>
+              <span class="badge-count" [class.ring]="ringing()">{{ state.unread() > 99 ? '99+' : state.unread() }}</span>
             }
           </span>
           <span class="label">{{ 'Alertes' | t }}</span>
@@ -166,6 +166,16 @@ import { TPipe } from '../../core/i18n';
       transform: scale(1.2);
     }
 
+    raf-icon.ring { animation: bell-ring 1.1s ease-in-out; transform-origin: 50% 8%; }
+    .badge-count.ring { animation: raf-pop-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+    @keyframes bell-ring {
+      0%, 100% { transform: rotate(0); }
+      10% { transform: rotate(22deg); }
+      25% { transform: rotate(-18deg); }
+      40% { transform: rotate(12deg); }
+      55% { transform: rotate(-8deg); }
+      70% { transform: rotate(4deg); }
+    }
     .badge-count {
       top: -6px;
       right: -4px;
@@ -202,4 +212,21 @@ import { TPipe } from '../../core/i18n';
 export class TabsPage {
   protected readonly state = inject(PlayerStateService);
   protected readonly feedback = inject(FeedbackService);
+  /** Une alerte vient d'arriver : la cloche se balance un instant. */
+  protected readonly ringing = signal(false);
+  private lastUnread: number | null = null;
+
+  constructor() {
+    effect(() => {
+      const unread = this.state.unread();
+      untracked(() => {
+        if (this.lastUnread !== null && unread > this.lastUnread) {
+          this.ringing.set(true);
+          this.feedback.impact('light');
+          setTimeout(() => this.ringing.set(false), 1200);
+        }
+        this.lastUnread = unread;
+      });
+    });
+  }
 }

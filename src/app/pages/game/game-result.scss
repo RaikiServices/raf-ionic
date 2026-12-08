@@ -1,0 +1,332 @@
+// Fin de partie en etapes (voir ResultStep dans game.page.ts).
+
+.result {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: calc(100dvh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  padding-top: 4px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &.recap-mode {
+    cursor: auto;
+    user-select: auto;
+  }
+}
+
+.rays {
+  position: absolute;
+  // Place par RaysCenterDirective : centre derriere la carte [data-rays-center].
+  top: 0;
+  left: 0;
+  width: 640px;
+  height: 640px;
+  visibility: hidden;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.55) 0deg 10deg, transparent 10deg 22deg);
+  mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  animation: raf-spin 30s linear infinite;
+  pointer-events: none;
+
+  &.placed {
+    transition: left 0.45s ease, top 0.45s ease;
+  }
+}
+
+// Etapes : points de progression et bouton « Passer ».
+.step-bar {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+
+  span {
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: rgba(160, 90, 0, 0.25);
+    transition: width 0.25s ease, background 0.25s ease;
+
+    &.on {
+      width: 24px;
+      background: var(--raf-p400, #ff9a1a);
+    }
+  }
+}
+
+.skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--raf-ink-soft);
+  font-weight: 900;
+  font-size: 13px;
+  text-transform: uppercase;
+}
+
+.step {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding-bottom: 56px;
+
+  &.recap {
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+}
+
+.tap-hint {
+  // Fixe en bas de l'ecran (au-dessus de la barre de geste des telephones).
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 2;
+  text-align: center;
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--raf-edge-dark, #8a4b00);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+
+  &.show {
+    opacity: 0.85;
+    animation: raf-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+.step-title {
+  font-size: clamp(30px, 9vw, 42px);
+  margin: 0;
+}
+
+// Recompense : prix, credits rendus, cle.
+.reward {
+  position: relative;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 26px 16px 18px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, #f3ffe9, #d7f7c4);
+  border: 3px solid #8fdc6a;
+  box-shadow: 0 6px 0 #4aa62a;
+  text-align: center;
+}
+
+.reward-amount {
+  font-family: var(--raf-font-display);
+  font-size: clamp(40px, 13vw, 58px);
+  line-height: 1;
+  color: #2f8a0e;
+  -webkit-text-stroke: 6px #fff;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 #8fdc6a;
+  will-change: transform;
+
+  &.coin {
+    font-size: clamp(28px, 8.5vw, 38px);
+    color: #c98a00;
+    text-shadow: 0 4px 0 #ffd34d;
+  }
+}
+
+.reward-text {
+  margin: 0;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--raf-ink-soft);
+}
+
+// Progression : XP et barre de niveau.
+.xp-big {
+  font-family: var(--raf-font-display);
+  font-size: clamp(52px, 17vw, 76px);
+  line-height: 1;
+  color: #2f8a0e;
+  -webkit-text-stroke: 8px #fff;
+  paint-order: stroke fill;
+  text-shadow: 0 5px 0 #8fdc6a;
+}
+
+.level-card {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+
+.level-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 900;
+}
+
+.level-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff3b0, #ffd34d);
+  border: 2px solid #c98a00;
+  font-family: var(--raf-font-display);
+  font-weight: 400;
+  font-size: 18px;
+}
+
+.level-title {
+  color: var(--raf-ink-soft);
+}
+
+.xp-bar {
+  height: 22px;
+  border-radius: 999px;
+  background: #f1e3cf;
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+}
+
+.xp-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #9cf06d, #44b51b);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.15), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+  will-change: width;
+}
+
+.xp-text {
+  text-align: right;
+  transition: opacity 0.3s ease;
+
+  &.hidden { opacity: 0; }
+
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--raf-ink-soft);
+}
+
+.level-up {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fff3b0, #ffd34d);
+  border: 3px solid #c98a00;
+  box-shadow: 0 5px 0 #c98a00;
+  font-weight: 900;
+  font-size: 16px;
+  text-align: center;
+}
+
+// Missions et badges debloques.
+.unlock {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #fff;
+  border: 3px solid #a9e58e;
+  box-shadow: 0 5px 0 #6cc24a;
+  text-align: left;
+
+  div { display: grid; gap: 2px; min-width: 0; }
+  small { font-weight: 900; font-size: 12px; text-transform: uppercase; color: var(--raf-ink-soft); }
+  strong { font-weight: 900; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+
+  &.badge {
+    border-color: #c9a2f5;
+    box-shadow: 0 5px 0 #8b55d0;
+    small { color: #7a3fc4; }
+  }
+}
+
+// Recapitulatif compact.
+.recap-head {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.recap-stars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.recap-title {
+  font-size: clamp(26px, 8vw, 34px);
+  margin: 0;
+}
+
+.recap-score {
+  font-family: var(--raf-font-display);
+  font-size: 44px;
+  line-height: 1;
+  color: #ff9a1a;
+  -webkit-text-stroke: 6px #fff;
+  paint-order: stroke fill;
+
+  small { font-size: 24px; color: var(--raf-p400); }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 13px;
+  background: var(--raf-p100);
+
+  &.xp { background: #e4f9d9; color: #1d630b; }
+  &.cash { background: #e4f9d9; color: #1d630b; }
+  &.coin, &.level, &.key { background: #fff3c4; color: #7a5200; }
+  &.best { background: #f0e6ff; color: #5b2a9e; }
+}
+

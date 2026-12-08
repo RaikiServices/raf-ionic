@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnDestroy, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { IonContent, NavController } from '@ionic/angular/standalone';
 import { firstValueFrom } from 'rxjs';
@@ -8,6 +8,9 @@ import { errorMessage } from '../../core/errors';
 import { TPipe } from '../../core/i18n';
 import { PracticeQuestion, PracticeSession, Progress } from '../../core/models';
 import { ProgressGain, progressGain, starsFor } from '../../core/progress';
+import { FeedbackService } from '../../core/feedback.service';
+import { FxService } from '../../core/fx.service';
+import { RaysCenterDirective } from '../../ui/rays-center.directive';
 import { SoundService } from '../../core/sound.service';
 import { IconComponent } from '../../ui/icon.component';
 import { PracticeOfferComponent } from '../../ui/practice-offer.component';
@@ -27,8 +30,8 @@ const QUESTION_MS = 20_000;
  */
 @Component({
   selector: 'raf-practice',
-  imports: [TPipe, IonContent, IconComponent, ProgressGainComponent, PracticeOfferComponent],
-  styleUrls: ['../game/game.page.scss', './practice.page.scss'],
+  imports: [TPipe, IonContent, IconComponent, ProgressGainComponent, PracticeOfferComponent, RaysCenterDirective],
+  styleUrls: ['../game/game.page.scss', '../game/game-result.scss', './practice.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ion-content class="raf-night" [fullscreen]="true">
@@ -42,9 +45,14 @@ const QUESTION_MS = 20_000;
               <span class="counter-label">{{ 'Question' | t }}</span>
               <span class="counter-value">{{ index() + 1 }}<small>/{{ s.total }}</small></span>
             </div>
+            @if (streak() >= 2) {
+              <div class="combo" #combo [attr.aria-label]="'Série de {n} bonnes réponses' | t: { n: streak() }">
+                <raf-icon name="flame" [size]="24" /> x{{ streak() }}
+              </div>
+            }
             <div class="spacer"></div>
             @if (!answered()) {
-              <div class="timer" [class.hurry]="seconds() <= 5">
+              <div class="timer" [class.warn]="timeRatio() <= 0.5" [class.hurry]="seconds() <= 5">
                 <svg viewBox="0 0 64 64" aria-hidden="true">
                   <circle class="track" cx="32" cy="32" r="27" />
                   <circle class="progress" cx="32" cy="32" r="27" pathLength="100" [attr.stroke-dasharray]="timeRatio() * 100 + ' 100'" />
@@ -79,7 +87,7 @@ const QUESTION_MS = 20_000;
                     <p class="question-text">{{ current.text }}</p>
                   </section>
 
-                  <div class="choices" [class.duo]="current.type === 'TRUE_FALSE'">
+                  <div class="choices stagger" [class.duo]="current.type === 'TRUE_FALSE'">
                     @for (c of current.choices; track c.id; let i = $index) {
                       <button
                         class="btn3d choice"
@@ -90,6 +98,7 @@ const QUESTION_MS = 20_000;
                         [class.faded]="answered() && c.id !== current.correctChoiceId && c.id !== current.chosenChoiceId"
                         [disabled]="answered() || busy()"
                         type="button"
+                        [attr.data-choice]="c.id"
                         (click)="choose(c.id)"
                       >
                         @if (current.type !== 'TRUE_FALSE') {
@@ -130,7 +139,7 @@ const QUESTION_MS = 20_000;
 
           @case ('result') {
             @if (session(); as s) {
-              <div class="result">
+              <div class="result" rafRaysCenter>
                 <div class="rays" aria-hidden="true"></div>
                 <h1 class="title-stroke result-title pop-in">{{ resultTitle() | t }}</h1>
                 <div class="stars">
@@ -138,7 +147,7 @@ const QUESTION_MS = 20_000;
                     <raf-icon class="star pop-in" [class.mid]="n === 2" [style.animation-delay.ms]="200 + n * 180" [name]="n <= stars() ? 'star' : 'star-empty'" [size]="n === 2 ? 84 : 64" />
                   }
                 </div>
-                <section class="panel score-panel slide-up">
+                <section data-rays-center class="panel score-panel slide-up">
                   <div class="ribbon purple">{{ 'Entraînement' | t }}</div>
                   <div class="score-label">{{ 'Bonnes réponses' | t }}</div>
                   <div class="score">{{ s.correct }}<small>/{{ s.total }}</small></div>
@@ -187,6 +196,12 @@ export class PracticePage implements OnDestroy {
   private readonly api = inject(ApiService);
   private readonly nav = inject(NavController);
   private readonly sound = inject(SoundService);
+  private readonly feedback = inject(FeedbackService);
+  private readonly fx = inject(FxService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject(ElementRef<HTMLElement>);
+  /** Bonnes reponses d'affilee (Entrainement seulement : la reponse y est revelee). */
+  protected readonly streak = signal(0);
   private readonly route = inject(ActivatedRoute);
   private readonly categoryId = Number(this.route.snapshot.paramMap.get('categoryId'));
 
@@ -264,6 +279,9 @@ export class PracticePage implements OnDestroy {
       const result = await firstValueFrom(this.api.answerPractice(s.sessionId, q.id, choiceId));
       this.session.set(result.session);
       this.sound.play(result.correct ? 'success' : 'error');
+      void this.feedback.buzz(result.correct ? 'success' : 'error');
+      this.streak.set(result.correct ? this.streak() + 1 : 0);
+      afterNextRender(() => this.answerEffects(q.id, choiceId, !!result.correct), { injector: this.injector });
       // Petit ecran : la correction et le bouton « Question suivante » sont sous les
       // choix ; on les amene a l'ecran.
       setTimeout(() => void this.content()?.scrollToBottom(300), 60);
@@ -272,6 +290,27 @@ export class PracticePage implements OnDestroy {
       this.phase.set('failed');
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /** Bonne reponse : rebond et etincelles ; mauvaise : le choix tremble, la bonne s'allume. */
+  private answerEffects(questionId: number, choiceId: number | null, correct: boolean): void {
+    const root = this.host.nativeElement as HTMLElement;
+    const q = this.session()?.questions.find((x) => x.id === questionId);
+    const button = (id: number | null | undefined) => (id == null ? null : root.querySelector(`[data-choice="${id}"]`));
+    if (correct) {
+      this.fx.good(button(choiceId));
+      if (this.streak() >= 2) {
+        this.sound.play('star');
+        const combo = root.querySelector('.combo');
+        this.fx.pop(combo);
+        if (this.streak() % 5 === 0) {
+          void this.fx.confetti(combo, 60);
+        }
+      }
+    } else {
+      this.fx.bad(button(choiceId));
+      this.fx.good(button(q?.correctChoiceId));
     }
   }
 

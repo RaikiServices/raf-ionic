@@ -12,7 +12,7 @@ import { TPipe } from '../core/i18n';
   selector: 'raf-quiz-card',
   imports: [TPipe, IconComponent, NumPipe],
   template: `
-    <article class="card" [class.dim]="quiz().status === 'FINISHED' || quiz().status === 'CANCELLED'">
+    <article class="card press" [class.dim]="quiz().status === 'FINISHED' || quiz().status === 'CANCELLED'">
       <div class="thumb" [style.background]="quiz().bannerUrl ? null : gradient()">
         @if (quiz().bannerUrl; as url) {
           <img [src]="url" alt="" loading="lazy" />

@@ -30,7 +30,7 @@ import { DatePipe } from './pipes';
           </button>
         }
       } @else {
-        <button class="sub-card pop-in" type="button" data-guide="subscription-card" (click)="open()">
+        <button class="sub-card offer pop-in" type="button" data-guide="subscription-card" (click)="open()">
           <raf-icon class="float" [name]="context() === 'hunt' ? 'key' : 'crown'" [size]="44" />
           <span class="body">
             @if (context() === 'hunt') {
@@ -41,13 +41,17 @@ import { DatePipe } from './pipes';
               <span>{{ 'Plus de parties solo par jour, la chasse aux clés et des indices en plus.' | t }}</span>
             }
           </span>
-          <span class="btn3d gold sm">{{ 'Voir' | t }}</span>
+          <span class="btn3d gold block">{{ 'Voir' | t }}</span>
         </button>
       }
     }
   `,
   styles: `
     :host { display: block; }
+    /* Offre : icone, texte, puis bouton sur toute la largeur (lisible sur petit ecran). */
+    .sub-card.offer { flex-wrap: wrap; }
+    .sub-card.offer .body { flex: 1 1 0; min-width: 0; }
+    .sub-card.offer .btn3d { flex: 1 0 100%; }
     .sub-card {
       width: 100%;
       display: flex;
