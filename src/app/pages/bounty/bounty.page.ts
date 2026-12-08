@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   IonContent,
+  NavController,
   IonFooter,
   IonHeader,
   IonRefresher,
@@ -17,6 +18,9 @@ import { Hunt, HuntRank } from '../../core/models';
 import { IconComponent } from '../../ui/icon.component';
 import { KeyMedalComponent } from '../../ui/key-medal.component';
 import { DatePipe, NumPipe } from '../../ui/pipes';
+import { SubscriptionStateService } from '../../core/subscription-state.service';
+import { PlanBadgeComponent } from '../../ui/plan-badge.component';
+import { SubscriptionCardComponent } from '../../ui/subscription-card.component';
 import { TopBarComponent } from '../../ui/top-bar.component';
 
 /**
@@ -26,7 +30,8 @@ import { TopBarComponent } from '../../ui/top-bar.component';
  */
 @Component({
   selector: 'raf-bounty',
-  imports: [TPipe, IonHeader, IonToolbar, IonContent, IonFooter, IonRefresher, IonRefresherContent, TopBarComponent, IconComponent, KeyMedalComponent, NumPipe, DatePipe],
+  imports: [TPipe, IonHeader, IonToolbar, IonContent, IonFooter, IonRefresher, IonRefresherContent, TopBarComponent, IconComponent, KeyMedalComponent, NumPipe, DatePipe,
+    PlanBadgeComponent, SubscriptionCardComponent],
   template: `
     <ion-header class="raf-header">
       <ion-toolbar><raf-top-bar back="/accueil?onglet=actualite" [title]="(hunt()?.name ?? 'La Chasse aux Clés') | t" [showWallet]="false" /></ion-toolbar>
@@ -43,6 +48,9 @@ import { TopBarComponent } from '../../ui/top-bar.component';
         } @else if (hunt(); as h) {
           <span data-guide-ready="bounty" hidden></span>
           @if (h.bounty; as b) {
+            @if (b.status === 'RUNNING') {
+              <raf-subscription-card context="hunt" />
+            }
             <section class="panel hero">
               <p class="sub">{{ (b.status === 'RUNNING' ? h.subtitle : 'Cette chasse est terminée.') | t }}</p>
               <div class="amount"><raf-icon name="cash" [size]="56" /> {{ b.amountHtg | num }} HTG</div>
@@ -56,13 +64,23 @@ import { TopBarComponent } from '../../ui/top-bar.component';
             <section class="panel" data-guide="bounty-keys">
               <h2>{{ 'Les clés' | t }}</h2>
               <p class="rule">{{ (b.inOrder ? 'À trouver dans l’ordre, de la première à la dernière.' : 'À trouver dans l’ordre que tu veux.') | t }}
-                {{ 'Une clé se gagne avec un sans-faute dans une partie solo payante.' | t }}</p>
+                {{ (subscription.enabled()
+                  ? 'Une clé se gagne avec un sans-faute en solo, pendant un abonnement.'
+                  : 'Une clé se gagne avec un sans-faute dans une partie solo payante.') | t }}</p>
               @for (k of b.keys; track k.position) {
                 <div class="key">
                   <raf-key-medal [color]="k.color" [owned]="k.foundByMe" [label]="k.name" [size]="46" />
                   <div class="grow">
                     <strong>{{ k.position }}. {{ k.name }}</strong>
                     @if (k.hint) { <p class="hint">« {{ k.hint }} »</p> }
+                    @if (k.hint2) { <p class="hint extra">« {{ k.hint2 }} »</p> }
+                    @if (k.hint3) { <p class="hint extra top">« {{ k.hint3 }} »</p> }
+                    @if (k.lockedHints) {
+                      <button class="locked" type="button" (click)="openSubscription()">
+                        <raf-icon name="lock" [size]="18" />
+                        {{ (k.lockedHints === 1 ? '1 indice de plus avec un meilleur abonnement' : '{n} indices de plus avec un abonnement') | t: { n: k.lockedHints } }}
+                      </button>
+                    }
                     <span class="found">
                       @if (k.foundByMe) { <b>{{ 'Trouvée par toi' | t }}</b> · }
                       {{ (k.foundCount === 0 ? 'Personne ne l’a encore trouvée' : k.foundCount === 1 ? '{n} joueur l’a trouvée' : '{n} joueurs l’ont trouvée') | t: { n: k.foundCount } }}
@@ -79,7 +97,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
                   <span class="rank">
                     @if (e.rank <= 3) { <raf-icon [name]="'medal' + e.rank" [size]="30" /> } @else { {{ e.rank }} }
                   </span>
-                  <span class="who">{{ e.me ? ('Toi' | t) : e.displayName }}</span>
+                  <span class="who">{{ e.me ? ('Toi' | t) : e.displayName }} <raf-plan-badge [code]="e.plan" /></span>
                   <span class="owned">
                     @for (color of colors(e); track $index) { <raf-key-medal [color]="color" [size]="24" /> }
                   </span>
@@ -140,6 +158,22 @@ import { TopBarComponent } from '../../ui/top-bar.component';
     .key { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 2px dashed var(--raf-p100); }
     .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .hint { margin: 2px 0; font-weight: 700; font-style: italic; white-space: pre-line; }
+    .hint.extra { color: #1d5f9e; }
+    .hint.extra.top { color: #8a5a00; }
+    .locked {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 4px 0;
+      padding: 3px 10px;
+      border: 0;
+      border-radius: 999px;
+      background: #fff1c4;
+      color: #8a5a00;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
     .found { display: block; font-weight: 700; font-size: 12.5px; color: var(--raf-ink-soft); }
     .row { display: grid; grid-template-columns: 38px minmax(0, 1fr) minmax(0, auto) auto; align-items: center; gap: 10px; padding: 9px 8px; border-radius: 14px; }
     .row.me { background: var(--raf-p100); }
@@ -155,6 +189,8 @@ import { TopBarComponent } from '../../ui/top-bar.component';
 })
 export class BountyPage {
   private readonly apiService = inject(ApiService);
+  protected readonly subscription = inject(SubscriptionStateService);
+  private readonly navCtrl = inject(NavController);
 
   protected readonly hunt = signal<Hunt | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -188,5 +224,9 @@ export class BountyPage {
         this.error.set(errorMessage(e));
       }
     }
+  }
+
+  protected openSubscription(): void {
+    void this.navCtrl.navigateForward('/abonnement');
   }
 }

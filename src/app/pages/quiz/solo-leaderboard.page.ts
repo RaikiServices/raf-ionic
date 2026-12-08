@@ -24,9 +24,11 @@ import { TopBarComponent } from '../../ui/top-bar.component';
  * avec son meilleur score et ce qu'il a gagne sur ce quiz. Noms masques par le
  * serveur (« Je*** Do*** »). Top 50, plus la place du joueur en bas s'il n'y est pas.
  */
+import { PlanBadgeComponent } from '../../ui/plan-badge.component';
+
 @Component({
   selector: 'raf-solo-leaderboard',
-  imports: [TPipe, IonHeader, IonToolbar, IonContent, IonFooter, IonRefresher, IonRefresherContent, TopBarComponent, IconComponent, NumPipe],
+  imports: [TPipe, IonHeader, IonToolbar, IonContent, IonFooter, IonRefresher, IonRefresherContent, TopBarComponent, IconComponent, NumPipe, PlanBadgeComponent],
   template: `
     <ion-header class="raf-header">
       <ion-toolbar><raf-top-bar [back]="'/quiz/' + quizId + '/jouer'" [title]="'Classement' | t" [showWallet]="false" /></ion-toolbar>
@@ -54,11 +56,13 @@ import { TopBarComponent } from '../../ui/top-bar.component';
               <strong>{{ b.perfects | num }}</strong>
               <span>{{ (b.perfects > 1 ? 'sans-fautes' : 'sans-faute') | t }}</span>
             </div>
-            <div class="stat glass money">
-              <raf-icon name="cash" [size]="34" />
-              <strong>{{ b.wonHtg | num }}</strong>
-              <span>{{ 'HTG gagnés' | t }}</span>
-            </div>
+            @if (!b.subscriptionMode) {
+              <div class="stat glass money">
+                <raf-icon name="cash" [size]="34" />
+                <strong>{{ b.wonHtg | num }}</strong>
+                <span>{{ 'HTG gagnés' | t }}</span>
+              </div>
+            }
           </section>
 
           @if (b.entries.length === 0) {
@@ -73,7 +77,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
                 <span class="rank">#</span>
                 <span class="name">{{ 'Joueur' | t }}</span>
                 <span class="score">{{ 'Meilleur score' | t }}</span>
-                <span class="won">{{ 'Gagné' | t }}</span>
+                <span class="won">{{ (b.subscriptionMode ? 'Temps' : 'Gagné') | t }}</span>
               </div>
               @for (e of b.entries; track e.rank) {
                 <div class="row" [class.me]="e.me" [class.top]="e.rank <= 3">
@@ -85,7 +89,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
                     }
                   </span>
                   <span class="name">
-                    <span class="who">{{ e.me ? ('Toi' | t) : e.displayName }}</span>
+                    <span class="who">{{ e.me ? ('Toi' | t) : e.displayName }} <raf-plan-badge [code]="e.plan" /></span>
                     @if (e.perfects > 1) {
                       <span class="perfects">{{ '{n} sans-fautes' | t: { n: e.perfects } }}</span>
                     }
@@ -96,11 +100,17 @@ import { TopBarComponent } from '../../ui/top-bar.component';
                     }
                     {{ e.bestCorrect }}<small>/{{ b.questionsPerGame }}</small>
                   </span>
-                  <span class="won" [class.zero]="e.wonHtg === 0">{{ e.wonHtg | num }} <small>HTG</small></span>
+                  @if (b.subscriptionMode) {
+                    <span class="won zero">{{ seconds(e.bestTimeMs) }}</span>
+                  } @else {
+                    <span class="won" [class.zero]="e.wonHtg === 0">{{ e.wonHtg | num }} <small>HTG</small></span>
+                  }
                 </div>
               }
             </section>
-            <p class="note">{{ 'Une ligne par joueur : son meilleur score et tout ce qu’il a gagné sur ce quiz.' | t }}</p>
+            <p class="note">{{ (b.subscriptionMode
+              ? 'Une ligne par joueur : son meilleur score, puis le temps de sa partie la plus rapide à ce score.'
+              : 'Une ligne par joueur : son meilleur score et tout ce qu’il a gagné sur ce quiz.') | t }}</p>
           }
         } @else {
           <div class="skeleton" style="height: 120px; margin-bottom: 14px"></div>
@@ -115,7 +125,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
           <span class="me-rank">{{ me.rank }}<small>{{ 'e' | t }}</small></span>
           <div class="grow">
             <div class="me-title">{{ 'Ta place' | t }}</div>
-            <div class="me-sub">{{ me.bestCorrect }}/{{ board()?.questionsPerGame }} · {{ me.wonHtg | num }} HTG</div>
+            <div class="me-sub">{{ me.bestCorrect }}/{{ board()?.questionsPerGame }} · @if (board()?.subscriptionMode) { {{ seconds(me.bestTimeMs) }} } @else { {{ me.wonHtg | num }} HTG }</div>
           </div>
         </div>
       </ion-footer>
@@ -262,5 +272,18 @@ export class SoloLeaderboardPage {
     } catch (e) {
       this.error.set(errorMessage(e));
     }
+  }
+
+  /** Duree d'une partie : « 1 min 05 s » ou « 42,3 s ». */
+  protected seconds(ms: number | null | undefined): string {
+    if (ms == null) {
+      return '—';
+    }
+    const total = ms / 1000;
+    if (total < 60) {
+      return `${total.toFixed(1).replace('.', ',')} s`;
+    }
+    const min = Math.floor(total / 60);
+    return `${min} min ${String(Math.round(total % 60)).padStart(2, '0')} s`;
   }
 }

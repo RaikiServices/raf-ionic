@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -15,6 +15,7 @@ import { AuthService } from '../../core/auth.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { GuideService } from '../../core/guides/guide.service';
 import { PlayerStateService } from '../../core/player-state.service';
+import { SubscriptionStateService } from '../../core/subscription-state.service';
 import { IconComponent } from '../../ui/icon.component';
 import { TopBarComponent } from '../../ui/top-bar.component';
 import { GroupTabComponent } from './group-tab.component';
@@ -74,16 +75,16 @@ function isTab(value: string | null): value is HomeTabKey {
         <h1 class="hello title-stroke">{{ 'Salut {nom} !' | t: { nom: auth.user()?.firstName ?? '' } }}</h1>
 
         <nav class="home-tabs" data-guide="home-tabs" role="tablist" [attr.aria-label]="'Accueil' | t">
-          @for (tab of tabs; track tab.key) {
-            <button type="button" role="tab" class="home-tab" [class.active]="active() === tab.key"
-                    [attr.aria-selected]="active() === tab.key" (click)="select(tab.key)">
+          @for (tab of tabs(); track tab.key) {
+            <button type="button" role="tab" class="home-tab" [class.active]="shown() === tab.key"
+                    [attr.aria-selected]="shown() === tab.key" (click)="select(tab.key)">
               <raf-icon [name]="tab.icon" [size]="24" />
               <span>{{ tab.label | t }}</span>
             </button>
           }
         </nav>
 
-        @switch (active()) {
+        @switch (shown()) {
           @case ('actualite') {
             <raf-news-tab />
           }
@@ -194,8 +195,15 @@ export class HomePage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly tabs = HOME_TABS;
+  private readonly subscription = inject(SubscriptionStateService);
+
+  /** Mode abonnement : l'onglet Entrainement est cache (le solo gratuit le remplace). */
+  protected readonly tabs = computed(() =>
+    this.subscription.enabled() ? HOME_TABS.filter((tab) => tab.key !== 'entrainement') : HOME_TABS);
   protected readonly active = signal<HomeTabKey>(DEFAULT_TAB);
+  /** Onglet affiche : un onglet cache (lien ancien) renvoie vers l'Actualite. */
+  protected readonly shown = computed<HomeTabKey>(() =>
+    this.tabs().some((tab) => tab.key === this.active()) ? this.active() : DEFAULT_TAB);
 
   private readonly newsTab = viewChild(NewsTabComponent);
   private readonly groupTab = viewChild(GroupTabComponent);
@@ -228,7 +236,7 @@ export class HomePage {
   }
 
   protected select(key: HomeTabKey): void {
-    if (key === this.active()) {
+    if (key === this.shown()) {
       return;
     }
     this.feedback.tap();
@@ -242,12 +250,12 @@ export class HomePage {
   }
 
   protected async refresh(event: RefresherCustomEvent): Promise<void> {
-    await Promise.all([this.reloadActive(), this.state.refreshWallet()]);
+    await Promise.all([this.reloadActive(), this.state.refreshWallet(), this.subscription.refresh()]);
     await event.target.complete();
   }
 
   private reloadActive(): Promise<void> {
-    switch (this.active()) {
+    switch (this.shown()) {
       case 'actualite':
         return this.newsTab()?.load() ?? Promise.resolve();
       case 'groupe':

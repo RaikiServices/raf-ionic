@@ -570,3 +570,17 @@
     line-height: 1.15;
   }
 }
+
+// Mode abonnement : sans-faute au plan Gratuit pendant une chasse.
+.teaser {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #fff6d6, #ffe08a);
+  border: 3px solid #e0a800;
+  text-align: center;
+  strong { font-weight: 900; line-height: 1.35; }
+}

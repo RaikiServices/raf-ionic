@@ -11,6 +11,8 @@ import { TPipe } from '../../core/i18n';
 import { Router } from '@angular/router';
 import { ProgressCardComponent } from '../../ui/progress-card.component';
 
+import { SubscriptionStateService } from '../../core/subscription-state.service';
+import { SubscriptionCardComponent } from '../../ui/subscription-card.component';
 import { BountyCardComponent } from './bounty-card.component';
 
 const PAGE_SIZE = 10;
@@ -24,13 +26,16 @@ const PAGE_SIZE = 10;
  */
 @Component({
   selector: 'raf-news-tab',
-  imports: [TPipe, IconComponent, NumPipe, DatePipe, ProgressCardComponent, CommunityComponent, BountyCardComponent],
+  imports: [TPipe, IconComponent, NumPipe, DatePipe, ProgressCardComponent, CommunityComponent, BountyCardComponent,
+    SubscriptionCardComponent],
   template: `
+    <raf-subscription-card />
     @if (hunt(); as h) {
       <raf-bounty-card [hunt]="h" />
     }
     @if (progress(); as p) {
-      @if (p.totalXp === 0) {
+      <!-- Mode abonnement : l'onglet Entrainement est cache, cette invitation aussi. -->
+      @if (p.totalXp === 0 && !subscription.enabled()) {
         <section class="panel start-here pop-in" data-guide="start-practice">
           <raf-icon class="float" name="star" [size]="56" />
           <div class="start-body">
@@ -325,6 +330,7 @@ const PAGE_SIZE = 10;
 export class NewsTabComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly router = inject(Router);
+  protected readonly subscription = inject(SubscriptionStateService);
 
   protected readonly progress = signal<Progress | null>(null);
   protected readonly hunt = signal<Hunt | null>(null);

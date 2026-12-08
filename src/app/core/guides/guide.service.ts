@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../api.service';
 import { AuthService } from '../auth.service';
 import { t } from '../i18n';
+import { SubscriptionStateService } from '../subscription-state.service';
 import { GUIDES, Guide, GuideId, GuideStep } from './guides';
 
 /** Delai maximum pour qu'un ecran ouvert par le guide affiche l'element a surligner. */
@@ -32,6 +33,7 @@ export class GuideService {
   private readonly nav = inject(NavController);
   private readonly auth = inject(AuthService);
   private readonly apiService = inject(ApiService);
+  private readonly subscription = inject(SubscriptionStateService);
 
   /** Une visite est affichee. */
   readonly running = signal(false);
@@ -176,7 +178,7 @@ export class GuideService {
       element: step.element ? () => visible(step.element!) as Element : undefined,
       popover: {
         title: t(step.title),
-        description: t(step.text),
+        description: t(step.subscriptionText && this.subscription.enabled() ? step.subscriptionText : step.text),
         side: step.side,
         align: 'center',
       },

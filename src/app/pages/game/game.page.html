@@ -40,7 +40,12 @@
                 <li><raf-icon name="question" [size]="28" /><span><strong>{{ '{n} questions' | t: { n: q.questionsPerGame } }}</strong>{{ ', une à la fois' | t }}</span></li>
                 <li><raf-icon name="clock" [size]="28" /><span><strong>{{ '{n} s par question' | t: { n: q.questionDurationSeconds } }}</strong> {{ ': tu passes à la suivante dès ta réponse, ou à la fin du chrono' | t }}</span></li>
                 @if (solo()) {
-                  <li><raf-icon name="crown" [size]="28" /><span><strong>{{ 'Sans-faute = {n} HTG' | t: { n: q.soloPrizeHtg | num } }}</strong>{{ ', versés aussitôt sur tes gains' | t }}</span></li>
+                  @if (subscriptionMode()) {
+                    <li><raf-icon name="gift" [size]="28" /><span><strong>{{ 'Partie gratuite' | t }}</strong>{{ ' : teste tes connaissances' | t }}</span></li>
+                    <li><raf-icon name="key" [size]="28" /><span>{{ 'Abonné : un sans-faute peut te rapporter une clé de la chasse' | t }}</span></li>
+                  } @else {
+                    <li><raf-icon name="crown" [size]="28" /><span><strong>{{ 'Sans-faute = {n} HTG' | t: { n: q.soloPrizeHtg | num } }}</strong>{{ ', versés aussitôt sur tes gains' | t }}</span></li>
+                  }
                   @if (q.cashbackPercent) {
                     <li><raf-icon name="coin" [size]="28" /><span><strong>{{ '{a}/{b} = {p} % remboursés' | t: { a: q.questionsPerGame - 1, b: q.questionsPerGame, p: q.cashbackPercent } }}</strong>{{ ', en crédits, si tu fais une seule erreur' | t }}</span></li>
                   }
@@ -80,9 +85,12 @@
                   } @else {
                     <div class="alert-box info">{{ "Tu as déjà joué ce sujet aujourd'hui. Reviens demain, ou essaie un autre sujet !" | t }}</div>
                   }
+                  @if (canPlayMore()) {
+                    <button class="btn3d gold block" type="button" (click)="openSubscription()"><raf-icon name="lock" [size]="24" /> {{ 'Plus de parties avec un abonnement' | t }}</button>
+                  }
                   <button class="btn3d blue block" type="button" (click)="leave()">{{ 'Autres sujets' | t }}</button>
-                } @else if (q.free || firstGameOffered()) {
-                  <p class="tickets-left"><raf-icon name="gift" [size]="26" /> {{ 'Cette partie est offerte' | t }}</p>
+                } @else if (q.free || firstGameOffered() || subscriptionMode()) {
+                  <p class="tickets-left"><raf-icon name="gift" [size]="26" /> {{ (subscriptionMode() ? 'Partie gratuite' : 'Cette partie est offerte') | t }}</p>
                   <button class="btn3d lg block pulse" type="button" (click)="launch()"><raf-icon name="play" [size]="26" /> {{ "C'est parti !" | t }}</button>
                 } @else if (state.wallet() && !canAfford()) {
                   <div class="alert-box warn">{{ 'Il te faut {n} crédits pour jouer ({dispo} disponibles).' | t: { n: q.ticketPriceCredits, dispo: state.wallet()?.creditBalance ?? 0 } }}</div>
@@ -176,7 +184,7 @@
           <div class="result">
             <div class="rays" aria-hidden="true"></div>
             @if (r.gameMode === 'SOLO') {
-              <h1 class="title-stroke result-title pop-in">{{ (r.won ? 'Sans-faute !' : stars() >= 2 ? 'Presque !' : stars() === 1 ? 'Bien joué !' : 'Pas cette fois') | t }}</h1>
+              <h1 class="title-stroke result-title pop-in">{{ (r.won || perfect() ? 'Sans-faute !' : stars() >= 2 ? 'Presque !' : stars() === 1 ? 'Bien joué !' : 'Pas cette fois') | t }}</h1>
             } @else {
               <h1 class="title-stroke result-title pop-in">{{ (stars() >= 2 ? 'Bravo !' : stars() === 1 ? 'Bien joué !' : 'Partie terminée') | t }}</h1>
             }
@@ -196,7 +204,21 @@
                 <div class="score-label">{{ 'Bonnes réponses' | t }}</div>
                 <div class="score">{{ r.correctCount ?? 0 }}<small>/{{ total() }}</small></div>
                 <raf-progress-gain [gain]="gain()" />
-                @if (r.won) {
+                @if (subscriptionMode()) {
+                  @if (r.subscriptionTeaser) {
+                    <div class="teaser pop-in">
+                      <raf-icon class="float" name="key" [size]="56" />
+                      <strong>{{ 'Avec un abonnement, ce sans-faute aurait pu te rapporter une clé.' | t }}</strong>
+                      <button class="btn3d gold block" type="button" (click)="openSubscription()">{{ 'Voir les abonnements' | t }}</button>
+                    </div>
+                  } @else if (!r.keyFound) {
+                    <p class="note">{{ (perfect() ? 'Sans-faute ! Bravo, tu maîtrises ce sujet.' : 'Ta partie compte pour ton XP et tes missions. Retente ta chance pour le sans-faute !') | t }}</p>
+                  }
+                  @if (canPlayMore() && playsLeft() !== null && playsLeft()! <= 1) {
+                    <p class="note">{{ 'C’était ta dernière partie du jour sur ce sujet.' | t }}
+                      <button class="link-btn" type="button" (click)="openSubscription()">{{ 'Jouer plus avec un abonnement' | t }}</button></p>
+                  }
+                } @else if (r.won) {
                   <div class="prize-won"><raf-icon name="cash" [size]="34" /> +{{ quiz()?.soloPrizeHtg | num }} HTG</div>
                   <p class="note">{{ 'Ton prix est déjà sur ton solde de gains, retirable vers MonCash, NatCash ou au guichet.' | t }}</p>
                 } @else if (r.cashbackCredits) {

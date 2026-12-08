@@ -5,7 +5,9 @@ import { IonRouterOutlet, NavController } from '@ionic/angular/standalone';
 import { AuthService } from '../core/auth.service';
 import { formatCompact, formatNumber, initials } from '../core/format';
 import { PlayerStateService } from '../core/player-state.service';
+import { SubscriptionStateService } from '../core/subscription-state.service';
 import { IconComponent } from './icon.component';
+import { PlanBadgeComponent } from './plan-badge.component';
 import { TPipe } from '../core/i18n';
 
 /**
@@ -14,7 +16,7 @@ import { TPipe } from '../core/i18n';
  */
 @Component({
   selector: 'raf-top-bar',
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, PlanBadgeComponent],
   template: `
     <div class="topbar" [class.has-back]="!!back()">
       <button class="logo" type="button" [attr.aria-label]="'Accueil' | t" (click)="router.navigateByUrl('/accueil')">
@@ -28,6 +30,9 @@ import { TPipe } from '../core/i18n';
       } @else {
         <button class="avatar" type="button" [attr.aria-label]="'Mon profil' | t" (click)="router.navigateByUrl('/profil')">
           {{ initialsText() }}
+          @if (subscription.paidPlan(); as plan) {
+            <raf-plan-badge class="avatar-badge" data-guide="plan-badge" [code]="plan.code" [compact]="true" />
+          }
         </button>
       }
 
@@ -92,6 +97,8 @@ import { TPipe } from '../core/i18n';
       paint-order: stroke fill;
       cursor: pointer;
     }
+    .avatar { position: relative; }
+    .avatar-badge { position: absolute; right: -8px; bottom: -8px; -webkit-text-stroke: 0; }
     .back { flex: none; }
     .logo {
       flex: none;
@@ -131,6 +138,7 @@ import { TPipe } from '../core/i18n';
 export class TopBarComponent {
   protected readonly router = inject(Router);
   protected readonly state = inject(PlayerStateService);
+  protected readonly subscription = inject(SubscriptionStateService);
   private readonly auth = inject(AuthService);
   private readonly nav = inject(NavController);
   private readonly outlet = inject(IonRouterOutlet, { optional: true });

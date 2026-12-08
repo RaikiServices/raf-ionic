@@ -22,9 +22,11 @@ const PAGE_SIZE = 20;
  * Rien ne s'affiche quand tout est coupe (interrupteur general, type ou element) :
  * le serveur renvoie alors j'aime desactives et fil ferme.
  */
+import { PlanBadgeComponent } from './plan-badge.component';
+
 @Component({
   selector: 'raf-community',
-  imports: [NgTemplateOutlet, TPipe, IconComponent, AgoPipe, DateTimePipe, IonModal],
+  imports: [NgTemplateOutlet, TPipe, IconComponent, AgoPipe, DateTimePipe, IonModal, PlanBadgeComponent],
   template: `
     @if (summary(); as s) {
       @if (s.likesEnabled || s.commentsState !== 'CLOSED') {
@@ -134,6 +136,7 @@ const PAGE_SIZE = 20;
           <article class="comment" [class.official]="c.official" [class.muted]="c.status !== 'VISIBLE'">
             <div class="c-head">
               <span class="author">{{ c.author }}</span>
+              <raf-plan-badge [code]="c.plan" />
               @if (c.official) { <span class="badge raf">RAF</span> }
               @if (c.pinned) { <span class="badge pin">{{ 'Épinglé' | t }}</span> }
               <span class="when">{{ c.createdAt | ago }}{{ c.edited ? ' · ' + ('modifié' | t) : '' }}</span>

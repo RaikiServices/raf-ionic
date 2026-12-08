@@ -11,7 +11,7 @@
  * Les boutons cites entre « » sont ceux de l'ecran, en francais ici.
  */
 
-export type GuideId = 'demarrage' | 'chasse' | 'progresser' | 'recharger' | 'retirer' | 'jouer' | 'compte';
+export type GuideId = 'demarrage' | 'chasse' | 'abonnements' | 'progresser' | 'recharger' | 'retirer' | 'jouer' | 'compte';
 
 export interface GuideStep {
   route?: string;
@@ -28,6 +28,8 @@ export interface GuideStep {
   optional?: boolean;
   title: string;
   text: string;
+  /** Texte a la place de `text` quand le « Mode abonnement » est allume. */
+  subscriptionText?: string;
   side?: 'top' | 'bottom' | 'left' | 'right';
 }
 
@@ -37,6 +39,8 @@ export interface Guide {
   title: string;
   summary: string;
   steps: GuideStep[];
+  /** Guide propose seulement quand le « Mode abonnement » est allume. */
+  subscriptionOnly?: boolean;
 }
 
 export const GUIDES: Guide[] = [
@@ -65,8 +69,17 @@ export const GUIDES: Guide[] = [
       },
       {
         element: 'home-tabs',
-        title: 'Quatre onglets',
+        title: 'Les onglets',
         text: 'Actualité : ta progression et les nouvelles. Entraînement : des parties gratuites pour apprendre. En groupe : les quiz avec classement. Solo : un sans-faute et tu gagnes le prix.',
+        subscriptionText: 'Actualité : ta progression et les nouvelles. En groupe : les quiz avec classement. Solo : des parties gratuites pour tester tes connaissances, sujet par sujet.',
+        side: 'bottom',
+      },
+      {
+        // Mode abonnement seulement : la carte n'est affichee que dans ce cas.
+        element: 'subscription-card',
+        optional: true,
+        title: 'Les abonnements',
+        text: 'Le solo est gratuit. Avec un abonnement, tu joues plus de parties par jour et tes sans-faute peuvent te rapporter les clés de la prime.',
         side: 'bottom',
       },
       {
@@ -316,6 +329,7 @@ export const GUIDES: Guide[] = [
         ready: 'bounty',
         title: 'Des clés sont cachées',
         text: 'Chaque clé est dans un quiz solo, mais rien ne dit lequel. Fais un sans-faute dans une partie payante : s’il y a une clé, elle est à toi.',
+        subscriptionText: 'Chaque clé est dans un quiz solo, mais rien ne dit lequel. Abonné, fais un sans-faute : s’il y a une clé, elle est à toi.',
       },
       {
         element: 'bounty-keys',
@@ -327,6 +341,38 @@ export const GUIDES: Guide[] = [
         element: 'bounty-board',
         title: 'Le classement',
         text: 'Le premier joueur qui a toutes les clés gagne la prime, et la chasse se termine.',
+        side: 'top',
+      },
+    ],
+  },
+  {
+    id: 'abonnements',
+    icon: 'crown',
+    title: 'Les abonnements',
+    summary: 'Gratuit, Chasseur ou Légende : ce que chaque plan te donne.',
+    subscriptionOnly: true,
+    steps: [
+      {
+        route: '/abonnement',
+        element: 'sub-current',
+        title: 'Ton plan',
+        text: 'Ton plan du moment et sa date d’échéance. Le plan Gratuit te laisse jouer en solo pour tester tes connaissances.',
+        side: 'bottom',
+      },
+      {
+        element: 'sub-plans',
+        title: 'Les plans',
+        text: 'Chaque plan donne plus de parties solo par jour. Les abonnés chassent les clés de la prime et voient plus d’indices.',
+        side: 'top',
+      },
+      {
+        title: 'Payer et renouveler',
+        text: 'L’abonnement se paie avec tes crédits pour 30 jours et se renouvelle tout seul si tes crédits suffisent. Tu peux couper le renouvellement quand tu veux.',
+      },
+      {
+        element: 'tab-profil',
+        title: 'Où le retrouver',
+        text: 'Dans ton Profil, bouton « Mon abonnement ». Ton badge de plan apparaît à côté de ton nom dans les classements et les commentaires.',
         side: 'top',
       },
     ],

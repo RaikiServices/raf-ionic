@@ -51,6 +51,8 @@ import {
   WithdrawalRequest,
   WinningsConversion,
   PayoutTerms,
+  SubscriptionQuote,
+  SubscriptionStatus,
 } from './models';
 
 function paging(page: number, size: number): HttpParams {
@@ -246,6 +248,36 @@ export class ApiService {
   /** XP, niveau, missions du jour et badges. */
   progress(): Observable<Progress> {
     return this.http.get<Progress>(api('/me/progress'));
+  }
+
+  // --- Abonnements ---------------------------------------------------------------
+
+  subscription(): Observable<SubscriptionStatus> {
+    return this.http.get<SubscriptionStatus>(api('/subscription'));
+  }
+
+  subscriptionQuote(plan: string, promoCode: string | null): Observable<SubscriptionQuote> {
+    let params = new HttpParams().set('plan', plan);
+    if (promoCode) {
+      params = params.set('promoCode', promoCode);
+    }
+    return this.http.get<SubscriptionQuote>(api('/subscription/quote'), { params });
+  }
+
+  subscribe(plan: string, promoCode: string | null): Observable<SubscriptionStatus> {
+    return this.http.post<SubscriptionStatus>(api('/subscription'), { plan, promoCode });
+  }
+
+  setAutoRenew(autoRenew: boolean): Observable<SubscriptionStatus> {
+    return this.http.put<SubscriptionStatus>(api('/subscription/auto-renew'), { autoRenew });
+  }
+
+  cancelDowngrade(): Observable<SubscriptionStatus> {
+    return this.http.delete<SubscriptionStatus>(api('/subscription/next-plan'));
+  }
+
+  redeemPromo(code: string): Observable<SubscriptionStatus> {
+    return this.http.post<SubscriptionStatus>(api('/subscription/redeem'), { code });
   }
 
   practice(): Observable<PracticeOverview> {

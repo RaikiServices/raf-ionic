@@ -15,11 +15,13 @@ import { closeModal } from '../../ui/modal';
 import { DatePipe } from '../../ui/pipes';
 import { LangSelectComponent } from '../../ui/lang-select.component';
 import { TopBarComponent } from '../../ui/top-bar.component';
+import { SubscriptionStateService } from '../../core/subscription-state.service';
+import { PlanBadgeComponent } from '../../ui/plan-badge.component';
 import { TPipe, t } from '../../core/i18n';
 
 @Component({
   selector: 'raf-profile',
-  imports: [TPipe, LangSelectComponent, IonHeader, IonToolbar, IonContent, IonIcon, IonModal, IonToggle, TopBarComponent, IconComponent, DatePipe],
+  imports: [TPipe, LangSelectComponent, IonHeader, IonToolbar, IonContent, IonIcon, IonModal, IonToggle, TopBarComponent, IconComponent, DatePipe, PlanBadgeComponent],
   template: `
     <ion-header class="raf-header">
       <ion-toolbar><raf-top-bar [title]="'Profil' | t" /></ion-toolbar>
@@ -31,8 +33,16 @@ import { TPipe, t } from '../../core/i18n';
           <section class="card pop-in">
             <div class="avatar">{{ initialsText() }}</div>
             <h1 class="title-stroke sm">{{ u.firstName }} {{ u.lastName }}</h1>
+            @if (subscription.paidPlan(); as plan) { <raf-plan-badge [code]="plan.code" /> }
             <div class="since">{{ 'Joueur depuis le {date}' | t: { date: u.createdAt | date } }}</div>
           </section>
+
+          @if (subscription.enabled()) {
+            <button class="btn3d gold block sub-btn" type="button" data-guide="profile-subscription" (click)="nav.navigateForward('/abonnement')">
+              <raf-icon name="crown" [size]="28" /> {{ 'Mon abonnement' | t }}
+              @if (subscription.plan(); as plan) { <span class="sub-plan">· {{ plan.name }}</span> }
+            </button>
+          }
 
           <button class="btn3d green block invite-btn" type="button" data-guide="profile-invite" [disabled]="inviteLoading()" (click)="openInvite()">
             <raf-icon name="users" [size]="28" /> {{ (inviteLoading() ? 'Chargement…' : 'Inviter un ami') | t }}
@@ -222,6 +232,8 @@ import { TPipe, t } from '../../core/i18n';
     }
     .logout { margin-top: 22px; }
     .invite-btn { margin: 4px 0 8px; }
+    .sub-btn { margin: 4px 0 8px; }
+    .sub-plan { font-size: 0.85em; opacity: 0.85; }
     .qr {
       display: block;
       width: 240px;
@@ -273,6 +285,7 @@ import { TPipe, t } from '../../core/i18n';
 export class ProfilePage {
   protected readonly auth = inject(AuthService);
   protected readonly nav = inject(NavController);
+  protected readonly subscription = inject(SubscriptionStateService);
   private readonly apiService = inject(ApiService);
   private readonly feedback = inject(FeedbackService);
   protected readonly sound = inject(SoundService);

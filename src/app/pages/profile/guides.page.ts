@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { IonContent, IonHeader, IonIcon, IonToolbar } from '@ionic/angular/standalone';
 
 import { GuideService } from '../../core/guides/guide.service';
+import { SubscriptionStateService } from '../../core/subscription-state.service';
 import { GuideId } from '../../core/guides/guides';
 import { openHelp } from '../../core/help';
 import { TPipe } from '../../core/i18n';
@@ -25,7 +26,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
         <p class="intro">{{ 'Choisis un guide : il te montre les vrais boutons, écran par écran. Rien n’est acheté ni envoyé pendant le guide.' | t }}</p>
 
         <div class="list stagger">
-          @for (g of guides.guides; track g.id) {
+          @for (g of shown(); track g.id) {
             <button class="guide panel" type="button" (click)="start(g.id)">
               <raf-icon [name]="g.icon" [size]="44" />
               <span class="grow">
@@ -80,6 +81,10 @@ import { TopBarComponent } from '../../ui/top-bar.component';
 })
 export class GuidesPage {
   protected readonly guides = inject(GuideService);
+  private readonly subscription = inject(SubscriptionStateService);
+  /** Le guide des abonnements n'est propose que si le mode est allume. */
+  protected readonly shown = computed(() =>
+    this.guides.guides.filter((g) => !g.subscriptionOnly || this.subscription.enabled()));
 
   protected start(id: GuideId): void {
     void this.guides.start(id);

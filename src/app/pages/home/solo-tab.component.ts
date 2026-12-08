@@ -12,6 +12,7 @@ import { themeGradient } from '../../core/quiz-rules';
 import { IconComponent } from '../../ui/icon.component';
 import { NumPipe } from '../../ui/pipes';
 import { TPipe } from '../../core/i18n';
+import { SubscriptionStateService } from '../../core/subscription-state.service';
 
 /** Cle du groupe des quiz dont le sujet n'a pas de categorie parente. */
 const OTHERS = 'autres';
@@ -40,11 +41,16 @@ interface SoloGroup {
   selector: 'raf-solo-tab',
   imports: [TPipe, IconComponent, NumPipe],
   template: `
-        <p class="lead">{{ "Un sans-faute, et c'est gagné !" | t }}</p>
+        <p class="lead">{{ (subscription.enabled() ? 'Teste tes connaissances, sujet par sujet !' : "Un sans-faute, et c'est gagné !") | t }}</p>
 
         <section class="glass how" data-guide="solo-how">
-          <div><raf-icon name="coin" [size]="30" /><span>{{ 'Tu paies ta partie en crédits' | t }}</span></div>
-          <div><raf-icon name="crown" [size]="30" /><span>{{ 'Toutes les réponses justes : le prix est à toi' | t }}</span></div>
+          @if (subscription.enabled()) {
+            <div><raf-icon name="gift" [size]="30" /><span>{{ 'Le solo est gratuit : teste tes connaissances' | t }}</span></div>
+            <div><raf-icon name="key" [size]="30" /><span>{{ 'Abonné : un sans-faute peut te rapporter une clé de la chasse' | t }}</span></div>
+          } @else {
+            <div><raf-icon name="coin" [size]="30" /><span>{{ 'Tu paies ta partie en crédits' | t }}</span></div>
+            <div><raf-icon name="crown" [size]="30" /><span>{{ 'Toutes les réponses justes : le prix est à toi' | t }}</span></div>
+          }
           @if (dailyRule(); as rule) {
             <div><raf-icon name="clock" [size]="30" /><span>{{ rule.n === 1 ? ('Une partie par sujet et par jour' | t) : rule.n > 1 ? ('{n} parties par sujet et par jour' | t: { n: rule.n }) : ('Parties limitées par sujet et par jour' | t) }}</span></div>
           }
@@ -84,9 +90,11 @@ interface SoloGroup {
                 <div class="body">
                   <h3 class="name">{{ q.title }}</h3>
                   <div class="subject">{{ q.selectedCategoryName }}</div>
-                  <div class="prize"><raf-icon name="cash" [size]="26" /> {{ q.soloPrizeHtg | num }} HTG</div>
+                  @if (q.soloPrizeHtg) {
+                    <div class="prize"><raf-icon name="cash" [size]="26" /> {{ q.soloPrizeHtg | num }} HTG</div>
+                  }
                   <div class="chips">
-                    @if (q.free) {
+                    @if (q.free || subscription.enabled()) {
                       <span class="chip free"><raf-icon name="gift" [size]="18" />{{ 'Gratuit' | t }}</span>
                     } @else {
                       <span class="chip"><raf-icon name="coin" [size]="18" />{{ q.ticketPriceCredits }}</span>
@@ -105,7 +113,12 @@ interface SoloGroup {
                 <!-- La carte entiere lance la partie : pas de bouton en double. -->
                 @if (played(q)) {
                   <div class="side">
-                    <span class="status-tag finished">{{ 'Demain' | t }}</span>
+                    @if (canPlayMore()) {
+                      <!-- Mode abonnement : limite du plan atteinte, un plan superieur en donne plus. -->
+                      <span class="locked"><raf-icon name="lock" [size]="26" />{{ 'Jouer plus' | t }}</span>
+                    } @else {
+                      <span class="status-tag finished">{{ 'Demain' | t }}</span>
+                    }
                   </div>
                 }
               </article>
@@ -203,6 +216,14 @@ interface SoloGroup {
     }
     .chips { display: flex; gap: 6px; flex-wrap: wrap; }
     .side { flex: none; align-self: center; }
+    .locked {
+      display: grid;
+      justify-items: center;
+      gap: 2px;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #8a5a00;
+    }
 
     .back {
       display: inline-flex;
@@ -292,6 +313,10 @@ interface SoloGroup {
 export class SoloTabComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly nav = inject(NavController);
+  protected readonly subscription = inject(SubscriptionStateService);
+
+  /** Mode abonnement, plan pas encore illimite : un abonnement superieur donne plus de parties. */
+  protected readonly canPlayMore = this.subscription.canPlayMore;
   private readonly feedback = inject(FeedbackService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -450,6 +475,10 @@ export class SoloTabComponent implements OnInit {
 
   protected open(q: Quiz, group: SoloGroup): void {
     this.feedback.tap();
+    if (this.played(q) && this.canPlayMore()) {
+      void this.nav.navigateForward('/abonnement');
+      return;
+    }
     // La partie y ramene a la fin : le joueur retrouve la categorie qu'il parcourait.
     const queryParams = this.groups().length > 1 ? { categorie: group.key } : {};
     void this.nav.navigateForward(`/quiz/${q.id}/jouer`, { queryParams });

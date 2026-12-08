@@ -19,6 +19,7 @@ import { IconComponent } from '../../ui/icon.component';
 import { InstagramCardComponent } from '../../ui/instagram-card.component';
 import { closeModal } from '../../ui/modal';
 import { NumPipe } from '../../ui/pipes';
+import { SubscriptionStateService } from '../../core/subscription-state.service';
 import { TPipe, t } from '../../core/i18n';
 
 type Phase = 'loading' | 'intro' | 'countdown' | 'starting' | 'playing' | 'submitting' | 'result' | 'failed';
@@ -145,6 +146,14 @@ export class GamePage implements OnDestroy {
   });
 
   protected readonly solo = computed(() => this.quiz()?.gameMode === 'SOLO');
+  private readonly subscription = inject(SubscriptionStateService);
+  /** Mode abonnement : solo gratuit, ni prix ni prime ; un sans-faute d'abonne peut donner une cle. */
+  protected readonly subscriptionMode = this.subscription.enabled;
+  protected readonly canPlayMore = this.subscription.canPlayMore;
+  protected readonly perfect = computed(() => {
+    const r = this.result();
+    return !!r && r.correctCount != null && r.correctCount === this.total();
+  });
   protected readonly total = computed(() => this.game()?.totalQuestions ?? this.quiz()?.questionsPerGame ?? 0);
   private readonly questionDurationMs = computed(
     () => (this.game()?.questionDurationSeconds ?? this.quiz()?.questionDurationSeconds ?? 1) * 1000,
@@ -676,6 +685,10 @@ export class GamePage implements OnDestroy {
   }
 
   /** Apres une cle trouvee : la partie est finie, retour sur l'Actualite ensuite. */
+  protected openSubscription(): void {
+    void this.nav.navigateForward('/abonnement');
+  }
+
   protected openHunt(): void {
     this.stopTimer();
     void this.nav.navigateRoot('/chasse');

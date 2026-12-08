@@ -299,6 +299,11 @@ export interface GameResult {
   cashbackCredits?: number | null;
   /** Cle de la chasse gagnee par cette partie ; null sinon. */
   keyFound?: KeyFound | null;
+  /**
+   * Mode abonnement : sans-faute d'un joueur au plan Gratuit pendant une chasse. Ne dit pas
+   * si ce quiz cachait une cle : « avec un abonnement, ce sans-faute aurait pu te rapporter une cle ».
+   */
+  subscriptionTeaser?: boolean;
 }
 
 export interface KeyFound {
@@ -331,7 +336,23 @@ export interface HuntBounty {
   winnerName: string | null;
   players: number;
   myKeys: number;
-  keys: { position: number; name: string; color: string; hint: string | null; foundByMe: boolean; foundCount: number }[];
+  keys: HuntKey[];
+}
+
+/**
+ * Cle de la chasse. Mode abonnement : hint2 (abonnes) et hint3 (plan le plus haut), null si le
+ * plan du joueur ne les montre pas ; lockedHints : indices qui existent mais restent caches.
+ */
+export interface HuntKey {
+  position: number;
+  name: string;
+  color: string;
+  hint: string | null;
+  foundByMe: boolean;
+  foundCount: number;
+  hint2?: string | null;
+  hint3?: string | null;
+  lockedHints?: number;
 }
 
 export interface HuntRank {
@@ -341,6 +362,8 @@ export interface HuntRank {
   positions: number[];
   lastFoundAt: string;
   me: boolean;
+  /** Code du plan payant du joueur (badge, mode abonnement) ; null sinon. */
+  plan?: string | null;
 }
 
 /** Resultat d'une question au corrige : jamais l'enonce ni la bonne reponse. */
@@ -381,6 +404,10 @@ export interface SoloLeaderboardEntry {
   wonHtg: number;
   perfects: number;
   me: boolean;
+  /** Duree de sa partie la plus rapide a ce score, en ms. */
+  bestTimeMs?: number | null;
+  /** Code du plan payant (badge, mode abonnement) ; null sinon. */
+  plan?: string | null;
 }
 
 /** Classement d'un quiz solo : resume, top 50 et place du joueur. */
@@ -393,6 +420,8 @@ export interface SoloLeaderboard {
   wonHtg: number;
   entries: SoloLeaderboardEntry[];
   me: SoloLeaderboardEntry | null;
+  /** Mode abonnement : classement au score puis au temps, sans montant. */
+  subscriptionMode?: boolean;
 }
 
 export interface Leaderboard {
@@ -454,6 +483,7 @@ export type TransactionType =
   | 'PRIZE'
   /** Une seule erreur en solo : part du prix rendue en credits. */
   | 'SOLO_CASHBACK'
+  | 'SUBSCRIPTION'
   /** Commission d'un leader sur les parties perdues de ses joueurs (solde des gains). */
   | 'COMMISSION'
   | 'LEADER_TRANSFER_OUT'
@@ -623,6 +653,7 @@ export type NotificationType =
   | 'COMMENT_LIKES'
   | 'COMMENT_MODERATION'
   | 'FREEMIUM_REMINDER'
+  | 'SUBSCRIPTION'
   | 'ADMIN_RECONCILIATION_ALERT';
 
 export interface AppNotification {
@@ -808,6 +839,8 @@ export interface CommunityComment {
   reported: boolean;
   /** Apercu des premieres reponses (commentaire principal seulement). */
   replies: CommunityComment[] | null;
+  /** Code du plan payant de l'auteur (badge, mode abonnement) ; null sinon. */
+  plan?: string | null;
 }
 
 /** Parties solo jouees aujourd'hui sur un sujet (le joueur, ses comptes lies et cet appareil). */
@@ -827,4 +860,53 @@ export function soloPlaysLeft(quiz: Quiz, playedBySubject: ReadonlyMap<number, n
   }
   const played = quiz.selectedCategoryId == null ? 0 : playedBySubject.get(quiz.selectedCategoryId) ?? 0;
   return Math.max(0, limit - played);
+}
+
+// --- Abonnements ----------------------------------------------------------------
+
+/** Plan d'abonnement : FREE, CHASSEUR, LEGENDE (noms, prix et limites reglables). */
+export interface SubscriptionPlan {
+  code: string;
+  name: string;
+  priceHtg: number;
+  /** Parties solo par sujet et par jour ; 0 = illimite. */
+  dailyPlays: number;
+  rank: number;
+  /** Chasse aux cles. */
+  bounty: boolean;
+  /** 1 : indice public ; 2 : + 2e indice ; 3 : les trois. */
+  hintLevel: number;
+  active: boolean;
+}
+
+export interface CurrentSubscription {
+  plan: SubscriptionPlan;
+  periodStart: string | null;
+  periodEnd: string | null;
+  autoRenew: boolean;
+  /** Descente programmee a l'echeance. */
+  nextPlan: SubscriptionPlan | null;
+  source: 'PAID' | 'GIFT' | 'PROMO' | null;
+}
+
+export type SubscriptionAction = 'SUBSCRIBE' | 'UPGRADE' | 'DOWNGRADE' | 'CURRENT' | 'SCHEDULED';
+
+/** Ce que coute un plan pour ce joueur maintenant (prorata, code promo). */
+export interface SubscriptionQuote {
+  plan: SubscriptionPlan;
+  action: SubscriptionAction;
+  priceCredits: number;
+  costCredits: number;
+  discountPercent: number | null;
+  promoCode: string | null;
+  periodEnd: string | null;
+}
+
+export interface SubscriptionStatus {
+  enabled: boolean;
+  current: CurrentSubscription;
+  creditBalance: number;
+  htgRate: number;
+  periodDays: number;
+  plans: SubscriptionQuote[];
 }

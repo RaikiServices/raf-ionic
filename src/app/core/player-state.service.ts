@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ApiService } from './api.service';
 import { Wallet } from './models';
+import { SubscriptionStateService } from './subscription-state.service';
 
 /*
  * Etat partage par tous les ecrans : soldes du portefeuille (pastilles du haut)
@@ -13,6 +14,7 @@ import { Wallet } from './models';
 @Injectable({ providedIn: 'root' })
 export class PlayerStateService {
   private readonly apiService = inject(ApiService);
+  private readonly subscription = inject(SubscriptionStateService);
   private timer: ReturnType<typeof setInterval> | null = null;
 
   readonly wallet = signal<Wallet | null>(null);
@@ -44,6 +46,7 @@ export class PlayerStateService {
   refreshAll(): void {
     void this.refreshWallet();
     void this.refreshUnread();
+    void this.subscription.refresh();
   }
 
   start(): void {
@@ -60,5 +63,6 @@ export class PlayerStateService {
     }
     this.wallet.set(null);
     this.unread.set(0);
+    this.subscription.clear();
   }
 }
