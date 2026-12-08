@@ -965,6 +965,11 @@ export const HT: Record<string, string> = {
   "Invitation a passer au quiz solo apres l'entrainement": "Envitasyon pou pase nan quiz solo apre antrennman an",
   "Limite du jour atteinte, sauf sur les sujets qui ont leur propre limite.": "Ou rive nan limit jodi a, sof sou sijè ki gen pwòp limit yo.",
   // Ecran de fin et reglages
+  "Installe RAF": "Enstale RAF",
+  "Garde RAF sur ton écran d’accueil": "Kenbe RAF sou ekran akèy ou",
+  "Ouvre RAF en un geste, en plein écran": "Louvri RAF yon sèl kou, sou tout ekran an",
+  "Reçois les alertes des nouveaux quiz": "Resevwa alèt nouvo quiz yo",
+  "Gratuit, léger et sans passer par le Play Store": "Gratis, lejè, san w pa pase nan Play Store",
   "Activé": "Aktive",
   "Série de {n} bonnes réponses": "Seri {n} bon repons youn dèyè lòt",
   "Passer": "Sote",

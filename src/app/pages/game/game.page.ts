@@ -12,6 +12,7 @@ import { CurrentQuestion, GameAnswer, GameQuestion, GameResult, GameStart, GameT
 import { BADGES, MISSIONS, ProgressGain, TITLES, progressGain } from '../../core/progress';
 import { MissionId } from '../../core/models';
 import { FxService } from '../../core/fx.service';
+import { InstallService } from '../../core/install.service';
 import { MotionService } from '../../core/motion.service';
 import { CountUpComponent } from '../../ui/count-up.component';
 import { RaysCenterDirective } from '../../ui/rays-center.directive';
@@ -140,6 +141,7 @@ export class GamePage implements OnDestroy {
 
   // --- Fin de partie en etapes ------------------------------------------------------
   private readonly fx = inject(FxService);
+  private readonly install = inject(InstallService);
   private readonly motion = inject(MotionService);
   private readonly injector = inject(Injector);
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
@@ -861,6 +863,7 @@ export class GamePage implements OnDestroy {
       .catch(() => undefined);
     this.result.set(result);
     this.phase.set('result');
+    this.install.markPlayed();
     this.goToStep('score');
     const lost = result.gameMode === 'SOLO' && !result.won;
     void this.feedback.buzz(lost ? 'warning' : 'success');

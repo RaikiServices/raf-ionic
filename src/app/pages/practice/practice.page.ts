@@ -10,6 +10,7 @@ import { PracticeQuestion, PracticeSession, Progress } from '../../core/models';
 import { ProgressGain, progressGain, starsFor } from '../../core/progress';
 import { FeedbackService } from '../../core/feedback.service';
 import { FxService } from '../../core/fx.service';
+import { InstallService } from '../../core/install.service';
 import { RaysCenterDirective } from '../../ui/rays-center.directive';
 import { SoundService } from '../../core/sound.service';
 import { IconComponent } from '../../ui/icon.component';
@@ -198,6 +199,7 @@ export class PracticePage implements OnDestroy {
   private readonly sound = inject(SoundService);
   private readonly feedback = inject(FeedbackService);
   private readonly fx = inject(FxService);
+  private readonly install = inject(InstallService);
   private readonly injector = inject(Injector);
   private readonly host = inject(ElementRef<HTMLElement>);
   /** Bonnes reponses d'affilee (Entrainement seulement : la reponse y est revelee). */
@@ -339,6 +341,7 @@ export class PracticePage implements OnDestroy {
   private async finish(): Promise<void> {
     this.stopTimer();
     this.phase.set('result');
+    this.install.markPlayed();
     void this.content()?.scrollToTop(0);
     const s = this.session();
     this.sound.play(s && s.correct === s.total ? 'win' : 'success');

@@ -10,6 +10,7 @@ import { MotionService } from './core/motion.service';
 import { InstallService } from './core/install.service';
 import { PlayerStateService } from './core/player-state.service';
 import { AnnouncementPopupComponent } from './ui/announcement-popup.component';
+import { InstallPromptComponent } from './ui/install-prompt.component';
 import { EmailReminderComponent } from './ui/email-reminder.component';
 import { IconDefsComponent } from './ui/icon.component';
 import { restoreLang } from './core/i18n';
@@ -22,9 +23,10 @@ import { restoreLang } from './core/i18n';
       <ion-router-outlet />
       <raf-email-reminder />
       <raf-announcement-popup />
+      <raf-install-prompt />
     </ion-app>
   `,
-  imports: [IonApp, IonRouterOutlet, IconDefsComponent, EmailReminderComponent, AnnouncementPopupComponent],
+  imports: [IonApp, IonRouterOutlet, IconDefsComponent, EmailReminderComponent, AnnouncementPopupComponent, InstallPromptComponent],
 })
 export class AppComponent {
   private readonly auth = inject(AuthService);
