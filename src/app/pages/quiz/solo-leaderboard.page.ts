@@ -45,7 +45,7 @@ import { PlanBadgeComponent } from '../../ui/plan-badge.component';
         } @else if (board(); as b) {
           <h1 class="title title-stroke">{{ b.quizTitle }}</h1>
 
-          <section class="stats">
+          <section class="stats" [class.two]="b.subscriptionMode">
             <div class="stat glass">
               <raf-icon name="users" [size]="34" />
               <strong>{{ b.players | num }}</strong>
@@ -140,6 +140,8 @@ import { PlanBadgeComponent } from '../../ui/plan-badge.component';
     }
     .title { text-align: center; font-size: clamp(22px, 5vw, 30px); margin: 2px 0 14px; overflow-wrap: anywhere; }
     .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    /* Deux cartes (mode abonnement, sans gains) : centrees sous le titre, meme largeur qu'a trois. */
+    .stats.two { grid-template-columns: repeat(2, minmax(0, calc((100% - 20px) / 3))); justify-content: center; }
     .stat {
       display: flex;
       flex-direction: column;

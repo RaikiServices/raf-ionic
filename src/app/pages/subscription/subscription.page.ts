@@ -96,7 +96,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
                       @if (q.plan.priceHtg === 0) {
                         {{ 'Gratuit' | t }}
                       } @else {
-                        {{ q.priceCredits | num }} cr.<small>{{ '/ {n} jours' | t: { n: s.periodDays } }}</small>
+                        <span class="price-amount"><raf-icon name="coin" [size]="22" />{{ q.priceCredits | num }} cr.</span><small>{{ '/ {n} jours' | t: { n: s.periodDays } }}</small>
                       }
                     </div>
                   </header>
@@ -252,6 +252,7 @@ import { TopBarComponent } from '../../ui/top-bar.component';
       .name { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 4px; }
       h3 { margin: 0; font-size: 22px; }
       .price { font-family: var(--raf-font-display); font-size: 20px; text-align: right; }
+      .price-amount { display: inline-flex; align-items: center; gap: 4px; }
       .price small { display: block; font-family: var(--raf-font); font-size: 12px; font-weight: 800; color: var(--raf-ink-soft); }
       ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
       li { display: flex; align-items: flex-start; gap: 8px; font-weight: 700; line-height: 1.4; }
