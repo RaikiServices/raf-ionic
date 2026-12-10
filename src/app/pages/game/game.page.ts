@@ -25,6 +25,7 @@ import { IconComponent } from '../../ui/icon.component';
 import { InstagramCardComponent } from '../../ui/instagram-card.component';
 import { closeModal } from '../../ui/modal';
 import { NumPipe } from '../../ui/pipes';
+import { ScoreCommentsService } from '../../core/score-comments.service';
 import { SubscriptionStateService } from '../../core/subscription-state.service';
 import { TPipe, t } from '../../core/i18n';
 
@@ -177,14 +178,13 @@ export class GamePage implements OnDestroy {
     list.push('recap');
     return list;
   });
+  private readonly scoreComments = inject(ScoreCommentsService);
+  /** Commentaire tire au hasard dans la banque du back-office, selon la note obtenue. */
   protected readonly resultTitle = computed(() => {
     const r = this.result();
-    const stars = this.stars();
-    if (r?.gameMode === 'SOLO') {
-      return r.won || this.perfect() ? 'Sans-faute !' : stars >= 2 ? 'Presque !' : stars === 1 ? 'Bien joué !' : 'Pas cette fois';
-    }
-    return stars >= 2 ? 'Bravo !' : stars === 1 ? 'Bien joué !' : 'Partie terminée';
+    return r ? this.scoreComments.pick(r.correctCount ?? 0, this.total()) : '';
   });
+  private readonly loadScoreComments = void this.scoreComments.load();
 
   private readonly content = viewChild(IonContent);
   private readonly quitModal = viewChild('quitModal', { read: IonModal });

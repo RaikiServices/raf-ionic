@@ -53,6 +53,7 @@ import {
   PayoutTerms,
   SubscriptionQuote,
   SubscriptionStatus,
+  ScoreComments,
 } from './models';
 
 function paging(page: number, size: number): HttpParams {
@@ -403,6 +404,11 @@ export class ApiService {
   /** Lance une recharge en ligne ; le joueur paie ensuite sur `paymentUrl`. Frais en plus du montant. */
   startOnlineTopUp(amountHtg: number, provider: 'MONCASH' | 'NATCASH'): Observable<TopUp> {
     return this.http.post<TopUp>(api('/wallet/topups/online'), { amountHtg, provider });
+  }
+
+  /** Commentaires de fin de partie selon la note, regles au back-office (lu sans connexion). */
+  scoreComments(): Observable<ScoreComments> {
+    return this.http.get<ScoreComments>(api('/public/score-comments'));
   }
 
   /** Comportements de l'app choisis dans le back-office (lu sans connexion). */

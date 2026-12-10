@@ -910,3 +910,10 @@ export interface SubscriptionStatus {
   periodDays: number;
   plans: SubscriptionQuote[];
 }
+
+/** Commentaires de fin de partie : sous 50 %, de 50 % a 60 %, au-dessus de 60 %. */
+export interface ScoreComments {
+  low: string[];
+  mid: string[];
+  high: string[];
+}

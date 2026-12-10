@@ -12,6 +12,7 @@ import { FeedbackService } from '../../core/feedback.service';
 import { FxService } from '../../core/fx.service';
 import { InstallService } from '../../core/install.service';
 import { RaysCenterDirective } from '../../ui/rays-center.directive';
+import { ScoreCommentsService } from '../../core/score-comments.service';
 import { SoundService } from '../../core/sound.service';
 import { IconComponent } from '../../ui/icon.component';
 import { PracticeOfferComponent } from '../../ui/practice-offer.component';
@@ -232,9 +233,13 @@ export class PracticePage implements OnDestroy {
     const s = this.session();
     return s ? starsFor(s.correct, s.total) : 0;
   });
-  protected readonly resultTitle = computed(() =>
-    this.stars() === 3 ? 'Parfait !' : this.stars() === 2 ? 'Bravo !' : this.stars() === 1 ? 'Bien joué !' : 'Continue comme ça !',
-  );
+  private readonly scoreComments = inject(ScoreCommentsService);
+  /** Commentaire tire au hasard dans la banque du back-office, selon la note obtenue. */
+  protected readonly resultTitle = computed(() => {
+    const s = this.session();
+    return s ? this.scoreComments.pick(s.correct, s.total) : '';
+  });
+  private readonly loadScoreComments = void this.scoreComments.load();
 
   constructor() {
     void this.load();
