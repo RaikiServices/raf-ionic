@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { IonTabBar, IonTabButton, IonTabs } from '@ionic/angular/standalone';
 
 import { FeedbackService } from '../../core/feedback.service';
@@ -215,6 +215,23 @@ export class TabsPage {
   /** Une alerte vient d'arriver : la cloche se balance un instant. */
   protected readonly ringing = signal(false);
   private lastUnread: number | null = null;
+  private readonly tabs = viewChild(IonTabs);
+  private entered = false;
+
+  /**
+   * Retour sur les onglets depuis une page hors onglets (partie, recharge, retrait...) :
+   * Ionic ne previent que cette coquille, pas la page de l'onglet affiche. On relaie
+   * l'evenement pour qu'elle se recharge (parties restantes, solde, tickets, alertes).
+   * Le premier affichage est deja gere par l'onglet lui-meme.
+   */
+  ionViewWillEnter(): void {
+    if (this.entered) {
+      const outlet = this.tabs()?.outlet;
+      const page = outlet?.isActivated ? (outlet.component as { ionViewWillEnter?: () => void }) : undefined;
+      page?.ionViewWillEnter?.();
+    }
+    this.entered = true;
+  }
 
   constructor() {
     effect(() => {
