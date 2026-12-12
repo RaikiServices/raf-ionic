@@ -45,13 +45,15 @@ export class FeedbackService {
     this.impact(strength);
   }
 
-  async toast(message: string, kind: 'info' | 'success' | 'error' = 'info'): Promise<void> {
+  /** `sticky` : le toast reste affiche jusqu'a ce que le joueur le ferme (croix ou glissement). */
+  async toast(message: string, kind: 'info' | 'success' | 'error' = 'info', sticky = false): Promise<void> {
     const toast = await this.toasts.create({
       message,
-      duration: kind === 'error' ? 4000 : 2600,
+      duration: sticky ? 0 : kind === 'error' ? 4000 : 2600,
       position: 'top',
       cssClass: ['raf-toast', kind],
       swipeGesture: 'vertical',
+      ...(sticky ? { buttons: [{ icon: 'close', role: 'cancel', side: 'end' as const }] } : {}),
     });
     await toast.present();
   }
@@ -62,10 +64,10 @@ export class FeedbackService {
     await this.toast(errorMessage(error, fallback), 'error');
   }
 
-  async success(message: string): Promise<void> {
+  async success(message: string, sticky = false): Promise<void> {
     void this.buzz('success');
     this.sound.play('success');
-    await this.toast(message, 'success');
+    await this.toast(message, 'success', sticky);
   }
 
   /** Son et vibration courte au toucher d'un bouton important. */

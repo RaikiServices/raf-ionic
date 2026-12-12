@@ -964,6 +964,15 @@ ion-toast.raf-toast {
     --box-shadow: 0 5px 0 #2f8f12, 0 12px 20px rgba(0, 0, 0, 0.2);
     --color: #1d630b;
   }
+
+  // Croix de fermeture des toasts qui restent affiches.
+  --button-color: currentColor;
+
+  &::part(button) {
+    font-size: 1.1rem;
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 
 ion-refresher ion-refresher-content {

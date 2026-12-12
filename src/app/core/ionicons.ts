@@ -2,6 +2,7 @@ import { addIcons } from 'ionicons';
 import {
   checkmarkCircle,
   chevronForward,
+  close,
   ellipsisVertical,
   eyeOffOutline,
   eyeOutline,
@@ -16,6 +17,7 @@ import {
 addIcons({
   checkmarkCircle,
   chevronForward,
+  close,
   ellipsisVertical,
   eyeOffOutline,
   eyeOutline,

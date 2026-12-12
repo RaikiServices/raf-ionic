@@ -189,7 +189,7 @@ export class RegisterPage {
       });
       void storage.remove(INVITER_KEY);
       await this.nav.navigateRoot('/accueil', { animationDirection: 'forward' });
-      await this.feedback.success(t('Bienvenue dans RAF ! Un email de confirmation t’attend.'));
+      await this.feedback.success(t('Bienvenue dans RAF ! Un email de confirmation t’attend.'), true);
     } catch (e) {
       this.fail(errorMessage(e));
     } finally {
