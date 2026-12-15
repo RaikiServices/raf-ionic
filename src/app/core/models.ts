@@ -653,6 +653,7 @@ export type NotificationType =
   | 'COMMENT_LIKES'
   | 'COMMENT_MODERATION'
   | 'FREEMIUM_REMINDER'
+  | 'FIRST_SOLO_INVITE'
   | 'SUBSCRIPTION'
   | 'ADMIN_RECONCILIATION_ALERT';
 
@@ -917,3 +918,30 @@ export interface ScoreComments {
   mid: string[];
   high: string[];
 }
+
+/**
+ * Invitation au premier quiz solo (reglee au back-office). Titre, texte et bouton
+ * personnalises : null pour les textes par defaut de l'app (traduits).
+ */
+export interface FirstSoloInvite {
+  /** 0 : a afficher maintenant ; sinon secondes avant le prochain affichage. */
+  waitSeconds: number;
+  quizId: number;
+  quizTitle: string;
+  bannerUrl: string | null;
+  /** Mode abonnement : le solo n'a ni prix ni prime, la fenetre n'en parle pas. */
+  subscription: boolean;
+  priceCredits: number;
+  /** Quiz gratuit (hors mode abonnement). */
+  free: boolean;
+  /** Prime d'un sans-faute, null s'il n'y en a pas. */
+  prizeHtg: number | null;
+  /** La premiere partie solo est offerte au joueur. */
+  firstFree: boolean;
+  firstName: string;
+  title: string | null;
+  body: string | null;
+  button: string | null;
+}
+
+export type FirstSoloInviteChannel = 'POPUP' | 'EMAIL' | 'PUSH';

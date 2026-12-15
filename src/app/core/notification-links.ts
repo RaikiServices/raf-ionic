@@ -22,6 +22,7 @@ const ICONS: Partial<Record<NotificationType, string>> = {
   COMMENT_LIKES: 'heart',
   COMMENT_MODERATION: 'warning',
   FREEMIUM_REMINDER: 'flame',
+  FIRST_SOLO_INVITE: 'flame',
   SUBSCRIPTION: 'crown',
   ADMIN_RECONCILIATION_ALERT: 'warning',
 };
@@ -56,6 +57,9 @@ export function notificationLink(n: AppNotification): string | null {
       return quizId ? `/quiz/${quizId}/classement` : null;
     // Freemium : le quiz solo relie au sujet travaille, sinon la liste des quiz solo.
     case 'FREEMIUM_REMINDER':
+      return quizId ? `/quiz/${quizId}` : '/solo';
+    // Invitation au premier quiz solo : la fiche du quiz propose.
+    case 'FIRST_SOLO_INVITE':
       return quizId ? `/quiz/${quizId}` : '/solo';
     // Abonnement : active, offert, renouvele, rappel avant l'echeance, termine.
     case 'SUBSCRIPTION':

@@ -10,6 +10,7 @@ import { AuthService } from '../core/auth.service';
 import { AppNotification } from '../core/models';
 import { notificationLink } from '../core/notification-links';
 import { PlayerStateService } from '../core/player-state.service';
+import { PopupGateService } from '../core/popup-gate.service';
 import { IconComponent } from './icon.component';
 import { closeModal } from './modal';
 import { TPipe } from '../core/i18n';
@@ -117,6 +118,10 @@ export class AnnouncementPopupComponent {
         this.stop();
       }
     });
+
+    // Un message affiche ou en attente fait patienter l'invitation au premier quiz solo.
+    const gate = inject(PopupGateService);
+    effect(() => gate.announcement.set(this.current() !== null || this.open()));
 
     // Fenetre a afficher des qu'un message attend et que l'ecran le permet.
     effect(() => {

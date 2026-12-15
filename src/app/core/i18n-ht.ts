@@ -1071,4 +1071,14 @@ export const HT: Record<string, string> = {
   "{n} parties solo par sujet et par jour": "{n} pati solo pa sijè chak jou",
   "À l’échéance, tu passeras au plan {plan}.": "Lè dat la rive, w ap pase nan plan {plan}.",
   "À payer": "Pou peye",
+  // Invitation au premier quiz solo
+  "Ton premier quiz solo t'attend": "Premye quiz solo ou ap tann ou",
+  "Lance ta première partie sur « {titre} » et teste tes connaissances. {offert}": "Lanse premye pati ou sou « {titre} » epi teste konesans ou. {offert}",
+  "Premier quiz solo": "Premye quiz solo",
+  "1re partie offerte": "1ye pati a gratis",
+  "{n} crédit": "{n} kredi",
+  "Sans-faute : {n} HTG": "San fot : {n} HTG",
+  "gratuit": "gratis",
+  "Ta première partie est offerte !": "Premye pati ou a gratis !",
+  "Invitation a jouer mon premier quiz solo": "Envitasyon pou jwe premye quiz solo mwen",
 };

@@ -10,6 +10,8 @@ import {
   ReportReason,
   AppConfig,
   AppNotification,
+  FirstSoloInvite,
+  FirstSoloInviteChannel,
   Category,
   DepositNumbers,
   DeviceSession,
@@ -409,6 +411,24 @@ export class ApiService {
   /** Commentaires de fin de partie selon la note, regles au back-office (lu sans connexion). */
   scoreComments(): Observable<ScoreComments> {
     return this.http.get<ScoreComments>(api('/public/score-comments'));
+  }
+
+  /** Invitation au premier quiz solo ; null si le joueur n'est pas concerne. */
+  firstSoloInvite(): Observable<FirstSoloInvite | null> {
+    return this.http.get<FirstSoloInvite | null>(api('/me/first-solo-invite'));
+  }
+
+  firstSoloInviteShown(quizId: number): Observable<void> {
+    return this.http.post<void>(api('/me/first-solo-invite/shown'), { quizId });
+  }
+
+  firstSoloInviteDismissed(): Observable<void> {
+    return this.http.post<void>(api('/me/first-solo-invite/dismissed'), {});
+  }
+
+  /** Fiche du quiz ouverte depuis la fenetre, l'email ou le push. */
+  firstSoloInviteClicked(channel: FirstSoloInviteChannel): Observable<void> {
+    return this.http.post<void>(api('/me/first-solo-invite/click'), { channel });
   }
 
   /** Comportements de l'app choisis dans le back-office (lu sans connexion). */
