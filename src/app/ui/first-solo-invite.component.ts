@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { App } from '@capacitor/app';
 import { IonModal, NavController } from '@ionic/angular/standalone';
 import { filter, firstValueFrom, map } from 'rxjs';
 
@@ -9,7 +8,8 @@ import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { GuideService } from '../core/guides/guide.service';
 import { TPipe, t } from '../core/i18n';
-import { FirstSoloInvite, FirstSoloInviteChannel } from '../core/models';
+import { InvitesService } from '../core/invites.service';
+import { FirstSoloInviteChannel } from '../core/models';
 import { PopupGateService } from '../core/popup-gate.service';
 import { IconComponent } from './icon.component';
 import { closeModal } from './modal';
@@ -18,11 +18,6 @@ import { closeModal } from './modal';
 export const DEFAULT_TITLE = "Ton premier quiz solo t'attend";
 export const DEFAULT_BODY = 'Lance ta première partie sur « {titre} » et teste tes connaissances. {offert}';
 export const DEFAULT_BUTTON = 'Jouer maintenant';
-
-/** Nouvelle demande quand le joueur n'est pas (encore) concerne : invitation activee, quiz ouvert... */
-const RECHECK_MS = 10 * 60_000;
-/** Un delai long est decoupe : un reglage change au back-office s'applique en 10 minutes au plus. */
-const MAX_TIMER_MS = RECHECK_MS;
 
 /**
  * Ecrans ou la fenetre attend : partie en cours, fiche d'un quiz, confirmation de l'email,
@@ -46,8 +41,9 @@ const CLICK_PARAM = /[?&]invitation=(email|push)\b/;
  * email. Fermee, elle revient apres le delai du back-office, jusqu'au nombre maximum
  * d'affichages : c'est le serveur qui decide (waitSeconds), l'app ne fait qu'attendre.
  *
- * Une fenetre a la fois : elle attend la fin du guide de demarrage et des messages de
- * l'equipe (le rappel de l'email ne concerne que les emails non verifies).
+ * Une fenetre a la fois : elle attend son tour parmi les invitations (InvitesService, ordre
+ * du back-office), la fin du guide de demarrage et des messages de l'equipe (le rappel de
+ * l'email ne concerne que les emails non verifies).
  */
 @Component({
   selector: 'raf-first-solo-invite',
@@ -139,17 +135,16 @@ const CLICK_PARAM = /[?&]invitation=(email|push)\b/;
 export class FirstSoloInviteComponent {
   private readonly auth = inject(AuthService);
   private readonly apiService = inject(ApiService);
+  private readonly invites = inject(InvitesService);
   private readonly nav = inject(NavController);
   private readonly router = inject(Router);
   private readonly guides = inject(GuideService);
   private readonly gate = inject(PopupGateService);
   private readonly modal = viewChild(IonModal);
 
-  protected readonly invite = signal<FirstSoloInvite | null>(null);
+  protected readonly invite = this.invites.firstSolo;
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
-  /** L'invitation est due : la fenetre s'ouvre des que l'ecran et les autres fenetres le permettent. */
-  private readonly due = signal(false);
   /** Le joueur a choisi de jouer : la fermeture n'est pas un refus. */
   private playing = false;
 
@@ -170,23 +165,19 @@ export class FirstSoloInviteComponent {
     return user !== null && user.emailVerified;
   });
 
-  private timer: ReturnType<typeof setTimeout> | null = null;
-
   constructor() {
-    // Email verifie (a l'instant ou a la connexion) : l'invitation est demandee aussitot.
+    // Son tour (ordre des invitations), apres le guide de demarrage et les messages de l'equipe.
     effect(() => {
-      if (this.verified()) {
-        void this.check();
-      } else {
-        this.stop();
+      if (this.invites.turn() === 'FIRST_SOLO' && this.invite() && !this.open() && !this.quiet()
+          && !this.guides.holdsReminders() && !this.gate.announcement()) {
+        void this.show();
       }
     });
 
-    // Une fenetre a la fois : apres le guide de demarrage et les messages de l'equipe.
+    // Deconnexion ou email plus verifie : la fenetre se ferme.
     effect(() => {
-      if (this.due() && this.invite() && !this.open() && !this.quiet() && !this.guides.holdsReminders()
-          && !this.gate.announcement()) {
-        void this.show();
+      if (!this.verified() && this.open()) {
+        void closeModal(this.open, this.modal());
       }
     });
 
@@ -197,14 +188,6 @@ export class FirstSoloInviteComponent {
         this.track(match[1].toUpperCase() as FirstSoloInviteChannel);
       }
     });
-
-    void App.addListener('appStateChange', ({ isActive }) => {
-      if (isActive && this.verified() && !this.open()) {
-        void this.check();
-      }
-    });
-
-    inject(DestroyRef).onDestroy(() => this.cancel());
   }
 
   protected async play(): Promise<void> {
@@ -230,18 +213,16 @@ export class FirstSoloInviteComponent {
   /** Fenetre fermee : refus (le delai de reapparition commence) sauf si le joueur va jouer. */
   protected async dismissed(): Promise<void> {
     this.open.set(false);
-    this.due.set(false);
     if (this.playing) {
       this.playing = false;
-      this.schedule(RECHECK_MS);
-      return;
+    } else if (this.verified()) {
+      try {
+        await firstValueFrom(this.apiService.firstSoloInviteDismissed());
+      } catch {
+        // Hors ligne : le delai partira du dernier affichage.
+      }
     }
-    try {
-      await firstValueFrom(this.apiService.firstSoloInviteDismissed());
-    } catch {
-      // Hors ligne : le delai partira du dernier affichage.
-    }
-    void this.check();
+    this.invites.markClosed('FIRST_SOLO');
   }
 
   private async show(): Promise<void> {
@@ -249,61 +230,13 @@ export class FirstSoloInviteComponent {
     if (!invite) {
       return;
     }
-    this.due.set(false);
+    this.invites.markOpened('FIRST_SOLO');
     this.open.set(true);
     try {
       await firstValueFrom(this.apiService.firstSoloInviteShown(invite.quizId));
     } catch {
       // Hors ligne : l'affichage n'est pas compte, la fenetre reviendra.
     }
-  }
-
-  /** Demande au serveur l'invitation et quand l'afficher. */
-  private async check(): Promise<void> {
-    this.cancel();
-    if (!this.verified()) {
-      return;
-    }
-    try {
-      const invite = await firstValueFrom(this.apiService.firstSoloInvite());
-      if (!this.verified() || this.open()) {
-        return;
-      }
-      this.invite.set(invite);
-      if (!invite) {
-        this.due.set(false);
-        this.schedule(RECHECK_MS);
-      } else if (invite.waitSeconds <= 0) {
-        this.due.set(true);
-      } else {
-        this.due.set(false);
-        this.schedule(invite.waitSeconds * 1000);
-      }
-    } catch {
-      this.schedule(RECHECK_MS);
-    }
-  }
-
-  private schedule(ms: number): void {
-    this.cancel();
-    this.timer = setTimeout(() => {
-      this.timer = null;
-      void this.check();
-    }, Math.min(MAX_TIMER_MS, Math.max(1000, ms)));
-  }
-
-  private cancel(): void {
-    if (this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-  }
-
-  private stop(): void {
-    this.cancel();
-    this.due.set(false);
-    this.invite.set(null);
-    void closeModal(this.open, this.modal());
   }
 
   private track(channel: FirstSoloInviteChannel): void {

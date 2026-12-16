@@ -5,12 +5,13 @@ import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { IonApp, IonRouterOutlet } from '@ionic/angular/standalone';
 
+import { ApiService } from './core/api.service';
 import { AuthService } from './core/auth.service';
 import { MotionService } from './core/motion.service';
 import { InstallService } from './core/install.service';
 import { PlayerStateService } from './core/player-state.service';
 import { AnnouncementPopupComponent } from './ui/announcement-popup.component';
-import { InstallPromptComponent } from './ui/install-prompt.component';
+import { InstallInviteComponent } from './ui/install-invite.component';
 import { EmailReminderComponent } from './ui/email-reminder.component';
 import { FirstSoloInviteComponent } from './ui/first-solo-invite.component';
 import { IconDefsComponent } from './ui/icon.component';
@@ -25,7 +26,7 @@ import { restoreLang } from './core/i18n';
       <raf-email-reminder />
       <raf-announcement-popup />
       <raf-first-solo-invite />
-      <raf-install-prompt />
+      <raf-install-invite />
     </ion-app>
   `,
   imports: [
@@ -35,7 +36,7 @@ import { restoreLang } from './core/i18n';
     EmailReminderComponent,
     AnnouncementPopupComponent,
     FirstSoloInviteComponent,
-    InstallPromptComponent,
+    InstallInviteComponent,
   ],
 })
 export class AppComponent {
@@ -44,6 +45,9 @@ export class AppComponent {
   private readonly router = inject(Router);
   // Cree des le demarrage pour capter beforeinstallprompt, que Chrome n'envoie qu'une fois.
   private readonly install = inject(InstallService);
+  private readonly apiService = inject(ApiService);
+  /** Joueur pour qui l'installation a deja ete signalee pendant cette visite. */
+  private installReportedFor: number | null = null;
   // Applique le reglage « Animations réduites » des le demarrage.
   private readonly motion = inject(MotionService);
 
@@ -56,6 +60,18 @@ export class AppComponent {
         this.state.start();
       } else {
         this.state.stop();
+      }
+    });
+
+    // App ouverte installee (ou installee a l'instant) : signale au serveur, une fois par
+    // visite et par joueur. L'invitation a installer s'arrete et son effet est mesure.
+    effect(() => {
+      const user = this.auth.user();
+      if (user && this.install.mode() === 'installed' && this.installReportedFor !== user.id) {
+        this.installReportedFor = user.id;
+        this.apiService.appInstalled(this.install.platform()).subscribe({
+          error: () => (this.installReportedFor = null),
+        });
       }
     });
 

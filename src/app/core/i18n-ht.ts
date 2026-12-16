@@ -1081,4 +1081,8 @@ export const HT: Record<string, string> = {
   "gratuit": "gratis",
   "Ta première partie est offerte !": "Premye pati ou a gratis !",
   "Invitation a jouer mon premier quiz solo": "Envitasyon pou jwe premye quiz solo mwen",
+  // Invitation a installer l'app
+  "Installe RAF sur ton téléphone": "Enstale RAF sou telefòn ou",
+  "Ouvre RAF en un geste, en plein écran, et reçois les alertes des nouveaux quiz.": "Louvri RAF yon sèl kou, sou tout ekran an, epi resevwa alèt nouvo quiz yo.",
+  "Invitation a installer l'application": "Envitasyon pou enstale aplikasyon an",
 };

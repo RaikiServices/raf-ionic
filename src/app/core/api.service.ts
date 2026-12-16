@@ -12,6 +12,8 @@ import {
   AppNotification,
   FirstSoloInvite,
   FirstSoloInviteChannel,
+  InviteChannel,
+  PlayerInvites,
   Category,
   DepositNumbers,
   DeviceSession,
@@ -429,6 +431,29 @@ export class ApiService {
   /** Fiche du quiz ouverte depuis la fenetre, l'email ou le push. */
   firstSoloInviteClicked(channel: FirstSoloInviteChannel): Observable<void> {
     return this.http.post<void>(api('/me/first-solo-invite/click'), { channel });
+  }
+
+  /** Toutes les invitations du joueur (premier quiz solo, installation...) et leur ordre. */
+  invites(): Observable<PlayerInvites> {
+    return this.http.get<PlayerInvites>(api('/me/invites'));
+  }
+
+  installInviteShown(): Observable<void> {
+    return this.http.post<void>(api('/me/install-invite/shown'), {});
+  }
+
+  installInviteDismissed(): Observable<void> {
+    return this.http.post<void>(api('/me/install-invite/dismissed'), {});
+  }
+
+  /** Invitation a installer suivie depuis la fenetre, l'email ou le push. */
+  installInviteClicked(channel: InviteChannel): Observable<void> {
+    return this.http.post<void>(api('/me/install-invite/click'), { channel });
+  }
+
+  /** L'app tourne installee (ecran d'accueil ou application) : l'invitation a installer s'arrete. */
+  appInstalled(platform: string): Observable<void> {
+    return this.http.post<void>(api('/me/app-install'), { platform });
   }
 
   /** Comportements de l'app choisis dans le back-office (lu sans connexion). */

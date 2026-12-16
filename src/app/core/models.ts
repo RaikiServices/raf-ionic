@@ -654,6 +654,7 @@ export type NotificationType =
   | 'COMMENT_MODERATION'
   | 'FREEMIUM_REMINDER'
   | 'FIRST_SOLO_INVITE'
+  | 'INSTALL_INVITE'
   | 'SUBSCRIPTION'
   | 'ADMIN_RECONCILIATION_ALERT';
 
@@ -945,3 +946,23 @@ export interface FirstSoloInvite {
 }
 
 export type FirstSoloInviteChannel = 'POPUP' | 'EMAIL' | 'PUSH';
+
+/** Invitation a installer l'app (reglee au back-office) ; textes null = textes par defaut traduits. */
+export interface InstallInvite {
+  /** 0 : a afficher maintenant ; sinon secondes avant le prochain affichage. */
+  waitSeconds: number;
+  firstName: string;
+  title: string | null;
+  body: string | null;
+  button: string | null;
+}
+
+export type InviteKind = 'FIRST_SOLO' | 'INSTALL';
+export type InviteChannel = 'POPUP' | 'EMAIL' | 'PUSH';
+
+/** Invitations du joueur et ordre de priorite : une fenetre a la fois, la premiere due. */
+export interface PlayerInvites {
+  order: InviteKind[];
+  firstSolo: FirstSoloInvite | null;
+  install: InstallInvite | null;
+}

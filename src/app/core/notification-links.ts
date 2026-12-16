@@ -23,6 +23,7 @@ const ICONS: Partial<Record<NotificationType, string>> = {
   COMMENT_MODERATION: 'warning',
   FREEMIUM_REMINDER: 'flame',
   FIRST_SOLO_INVITE: 'flame',
+  INSTALL_INVITE: 'device',
   SUBSCRIPTION: 'crown',
   ADMIN_RECONCILIATION_ALERT: 'warning',
 };
@@ -61,6 +62,9 @@ export function notificationLink(n: AppNotification): string | null {
     // Invitation au premier quiz solo : la fiche du quiz propose.
     case 'FIRST_SOLO_INVITE':
       return quizId ? `/quiz/${quizId}` : '/solo';
+    // Invitation a installer l'app : la page des etapes.
+    case 'INSTALL_INVITE':
+      return '/installer';
     // Abonnement : active, offert, renouvele, rappel avant l'echeance, termine.
     case 'SUBSCRIPTION':
       return '/abonnement';
