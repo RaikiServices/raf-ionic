@@ -277,6 +277,11 @@ export interface GameTurn {
   totalQuestions: number;
   next: CurrentQuestion | null;
   result: GameResult | null;
+  /**
+   * Solo (ecran Corrections du back-office) : juste / faux de la reponse envoyee, jamais la
+   * bonne reponse. null sinon. La question suivante part apres une courte pause.
+   */
+  correct: boolean | null;
 }
 
 export type GameSessionStatus = 'IN_PROGRESS' | 'SUBMITTED' | 'EXPIRED' | 'INVALIDATED';
@@ -965,4 +970,20 @@ export interface PlayerInvites {
   order: InviteKind[];
   firstSolo: FirstSoloInvite | null;
   install: InstallInvite | null;
+}
+
+/** Onglet de l'accueil regle au back-office ; labelFr / labelHt null = nom par defaut. */
+export interface HomeTabSetting {
+  key: string;
+  defaultLabel: string;
+  labelFr: string | null;
+  labelHt: string | null;
+  icon: string;
+  defaultIcon: string;
+  visible: boolean;
+}
+
+export interface HomeTabsConfig {
+  tabs: HomeTabSetting[];
+  defaultTab: string;
 }

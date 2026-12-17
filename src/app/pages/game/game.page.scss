@@ -348,6 +348,7 @@
   &.missed {
     color: var(--raf-red-dark);
   }
+
 }
 
 // --- Resultat ---------------------------------------------------------------------
@@ -568,4 +569,53 @@
   border: 3px solid #e0a800;
   text-align: center;
   strong { font-weight: 900; line-height: 1.35; }
+}
+
+// --- Solo : juste / faux en couleurs (ecran Corrections) ---------------------------
+
+// Une pastille par question : vert juste, rouge faux, blanche pour la question en cours.
+.marks {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 10px;
+}
+
+.mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 22%);
+  transition: background 0.2s ease, transform 0.2s ease;
+
+  &.now {
+    background: #fff;
+    transform: scale(1.15);
+  }
+
+  &.good {
+    background: var(--raf-green);
+    box-shadow: 0 2px 0 var(--raf-green-dark);
+  }
+
+  &.bad {
+    background: var(--raf-red);
+    box-shadow: 0 2px 0 var(--raf-red-dark);
+  }
+}
+
+// Serie de bonnes reponses, a cote du compteur.
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffb33a, #ff7a1a);
+  box-shadow: 0 3px 0 #c4520a;
+  color: #fff;
+  font-weight: 900;
+  font-size: 18px;
 }

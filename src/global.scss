@@ -1184,3 +1184,35 @@ html.reduce-motion {
 .driver-popover.raf-guide .driver-popover-arrow-side-top { border-top-color: #fffaf2; }
 .driver-popover.raf-guide .driver-popover-arrow-side-left { border-left-color: #fffaf2; }
 .driver-popover.raf-guide .driver-popover-arrow-side-right { border-right-color: #fffaf2; }
+
+// Jeu solo, juste / faux (ecran Corrections) : halo sur le bord de l'ecran.
+.verdict-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  animation: verdict-glow 1.2s ease-out forwards;
+
+  &.good {
+    box-shadow: inset 0 0 0 6px var(--raf-green), inset 0 0 70px 10px rgb(123 227 79 / 55%);
+  }
+
+  &.bad {
+    box-shadow: inset 0 0 0 6px var(--raf-red), inset 0 0 70px 10px rgb(255 77 99 / 55%);
+  }
+}
+
+@keyframes verdict-glow {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .verdict-glow {
+    animation-duration: 0.01s;
+    animation-fill-mode: none;
+    opacity: 1;
+  }
+}

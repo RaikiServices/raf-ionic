@@ -50,6 +50,8 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const NEXT_DELAY_MS = 420;
 /** Duree du bandeau « Temps écoulé » quand une question expire. */
 const MISSED_FLASH_MS = 700;
+/** Juste / faux en solo : meme pause que le serveur (CorrectionService.FEEDBACK_PAUSE_MS). */
+const VERDICT_MS = 1200;
 
 /*
  * Ecran de jeu.
@@ -133,6 +135,12 @@ export class GamePage implements OnDestroy {
   protected readonly picked = signal<number | null>(null);
   /** Bandeau « Temps écoulé » apres une question expiree. */
   protected readonly missed = signal(false);
+  /** Solo, si le back-office le permet : juste (true) ou faux (false) de la reponse envoyee. */
+  protected readonly verdict = signal<boolean | null>(null);
+  /** Juste / faux de chaque question deja jouee (pastilles du haut), si la partie le montre. */
+  protected readonly marks = signal<(boolean | null)[]>([]);
+  /** Bonnes reponses d'affilee (flamme a partir de 2). */
+  protected readonly streak = signal(0);
   protected readonly questionRemainingMs = signal(0);
   protected readonly result = signal<GameResult | null>(null);
   protected readonly previousBest = signal<number | null>(null);
@@ -145,6 +153,7 @@ export class GamePage implements OnDestroy {
   private readonly invites = inject(InvitesService);
   private readonly motion = inject(MotionService);
   private readonly injector = inject(Injector);
+  private readonly host = inject(ElementRef);
   private readonly stage = viewChild<ElementRef<HTMLElement>>('stage');
   protected readonly titles = TITLES;
   protected readonly missions = MISSIONS;
@@ -260,6 +269,8 @@ export class GamePage implements OnDestroy {
     this.game.set(null);
     this.question.set(null);
     this.answers = [];
+    this.marks.set([]);
+    this.streak.set(0);
     this.phase.set('loading');
     void this.prepare();
   }
@@ -711,7 +722,8 @@ export class GamePage implements OnDestroy {
 
   // --- SEQUENTIAL --------------------------------------------------------------------
 
-  private showCurrent(current: CurrentQuestion | null): void {
+  /** @param receivedAt instant de reception : le chrono se compte depuis la reponse du serveur. */
+  private showCurrent(current: CurrentQuestion | null, receivedAt = performance.now()): void {
     if (!current) {
       // Partie deja terminee cote serveur (reprise apres la derniere reponse).
       void this.nav.navigateBack(this.backUrl());
@@ -719,7 +731,7 @@ export class GamePage implements OnDestroy {
     }
     this.question.set(current.question);
     this.index.set(current.question.position - 1);
-    this.questionEndsAt = performance.now() + current.remainingMs;
+    this.questionEndsAt = receivedAt + current.remainingMs;
     this.questionRemainingMs.set(current.remainingMs);
     this.phase.set('playing');
     this.startTimer();
@@ -744,11 +756,50 @@ export class GamePage implements OnDestroy {
     if (sent.choiceId !== null && !turn.accepted) {
       void this.feedback.toast(t("Trop tard : cette réponse n'a pas été retenue."));
     }
+    if (turn.correct != null && sent.choiceId !== null && turn.accepted) {
+      // Juste / faux (solo) : le serveur fait partir la question suivante apres la pause.
+      const receivedAt = performance.now();
+      const correct = turn.correct;
+      this.verdict.set(correct);
+      this.marks.update((marks) => {
+        const next = marks.length ? [...marks] : Array<boolean | null>(this.total()).fill(null);
+        next[this.index()] = correct;
+        return next;
+      });
+      this.streak.set(correct ? this.streak() + 1 : 0);
+      this.sound.play(correct ? 'success' : 'error');
+      void this.feedback.buzz(correct ? 'success' : 'error');
+      afterNextRender(() => this.verdictEffects(sent.choiceId, correct), { injector: this.injector });
+      setTimeout(() => {
+        this.verdict.set(null);
+        this.goOn(turn, receivedAt);
+      }, VERDICT_MS);
+      return;
+    }
+    this.goOn(turn, performance.now());
+  }
+
+  /** Juste : rebond et etincelles vertes (flamme si serie) ; faux : le choix tremble. */
+  private verdictEffects(choiceId: number | null, correct: boolean): void {
+    const root = this.host.nativeElement as HTMLElement;
+    const button = choiceId == null ? null : root.querySelector(`[data-choice="${choiceId}"]`);
+    if (!correct) {
+      this.fx.bad(button);
+      return;
+    }
+    this.fx.good(button);
+    if (this.streak() >= 2) {
+      this.sound.play('star');
+      this.fx.pop(root.querySelector('.streak'));
+    }
+  }
+
+  private goOn(turn: GameTurn, receivedAt: number): void {
     this.picked.set(null);
     if (turn.result) {
       this.showResult(turn.result);
     } else {
-      this.showCurrent(turn.next);
+      this.showCurrent(turn.next, receivedAt);
     }
   }
 
@@ -928,6 +979,8 @@ export class GamePage implements OnDestroy {
     this.game.set(null);
     this.question.set(null);
     this.answers = [];
+    this.marks.set([]);
+    this.streak.set(0);
     this.hasOngoing.set(false);
     if (this.activeTickets() > 0) {
       this.launch();

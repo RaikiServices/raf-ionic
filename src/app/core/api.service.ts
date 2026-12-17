@@ -9,6 +9,7 @@ import {
   CommunityType,
   ReportReason,
   AppConfig,
+  HomeTabsConfig,
   AppNotification,
   FirstSoloInvite,
   FirstSoloInviteChannel,
@@ -457,6 +458,10 @@ export class ApiService {
   }
 
   /** Comportements de l'app choisis dans le back-office (lu sans connexion). */
+  homeTabs(): Observable<HomeTabsConfig> {
+    return this.http.get<HomeTabsConfig>(api('/public/home-tabs'));
+  }
+
   appConfig(): Observable<AppConfig> {
     return this.http.get<AppConfig>(api('/public/app-config'));
   }

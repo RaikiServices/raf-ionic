@@ -14,6 +14,7 @@ import {
 import { AuthService } from '../../core/auth.service';
 import { FeedbackService } from '../../core/feedback.service';
 import { GuideService } from '../../core/guides/guide.service';
+import { HomeTabsService } from '../../core/home-tabs.service';
 import { PlayerStateService } from '../../core/player-state.service';
 import { SubscriptionStateService } from '../../core/subscription-state.service';
 import { IconComponent } from '../../ui/icon.component';
@@ -22,10 +23,12 @@ import { GroupTabComponent } from './group-tab.component';
 import { NewsTabComponent } from './news-tab.component';
 import { PracticeTabComponent } from './practice-tab.component';
 import { SoloTabComponent } from './solo-tab.component';
-import { TPipe } from '../../core/i18n';
+import { TPipe, t } from '../../core/i18n';
 
 /**
- * Onglets de l'accueil, dans l'ordre d'affichage. La cle est celle du parametre
+ * Onglets de l'accueil, dans l'ordre par defaut. Noms, icones, ordre, onglets caches et
+ * onglet d'arrivee se reglent au back-office (HomeTabsService) ; ces valeurs servent tant
+ * que le reglage n'est pas connu. La cle est celle du parametre
  * ?onglet= de l'URL (ex. /accueil?onglet=solo) : ne pas la renommer sans les liens
  * qui y menent. Pour ajouter un onglet : une entree ici et un cas dans le @switch.
  */
@@ -39,6 +42,12 @@ export const HOME_TABS = [
 export type HomeTabKey = (typeof HOME_TABS)[number]['key'];
 
 const DEFAULT_TAB: HomeTabKey = 'actualite';
+
+interface Tab {
+  key: HomeTabKey;
+  label: string;
+  icon: string;
+}
 
 function isTab(value: string | null): value is HomeTabKey {
   return HOME_TABS.some((tab) => tab.key === value);
@@ -74,15 +83,19 @@ function isTab(value: string | null): value is HomeTabKey {
       <div class="page-pad" (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)">
         <h1 class="hello title-stroke">{{ 'Salut {nom} !' | t: { nom: auth.user()?.firstName ?? '' } }}</h1>
 
-        <nav class="home-tabs" [class.three]="tabs().length === 3" data-guide="home-tabs" role="tablist" [attr.aria-label]="'Accueil' | t">
-          @for (tab of tabs(); track tab.key) {
-            <button type="button" role="tab" class="home-tab" [class.active]="shown() === tab.key"
-                    [attr.aria-selected]="shown() === tab.key" (click)="select(tab.key)">
-              <raf-icon [name]="tab.icon" [size]="24" />
-              <span>{{ tab.label | t }}</span>
-            </button>
-          }
-        </nav>
+        <!-- Un seul onglet affiche : pas de barre, son contenu directement. -->
+        @if (tabs().length > 1) {
+          <nav class="home-tabs" [class.three]="tabs().length === 3" [class.two]="tabs().length === 2"
+               data-guide="home-tabs" role="tablist" [attr.aria-label]="'Accueil' | t">
+            @for (tab of tabs(); track tab.key) {
+              <button type="button" role="tab" class="home-tab" [class.active]="shown() === tab.key"
+                      [attr.aria-selected]="shown() === tab.key" (click)="select(tab.key)">
+                <raf-icon [name]="tab.icon" [size]="24" />
+                <span>{{ tab.label }}</span>
+              </button>
+            }
+          </nav>
+        }
 
         <!-- Changement d'onglet : le contenu glisse depuis le cote de l'onglet choisi. -->
         @for (key of [shown()]; track key) {
@@ -195,6 +208,7 @@ function isTab(value: string | null): value is HomeTabKey {
       /* Mode abonnement (sans Entrainement) : trois onglets courts tiennent sur une ligne. */
       .home-tabs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
       .home-tabs.three .home-tab { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 13.5px; }
+      .home-tabs.two .home-tab { padding: 6px 4px; }
     }
     @media (max-width: 360px) {
       .home-tab { font-size: 14.5px; }
@@ -212,13 +226,31 @@ export class HomePage {
 
   private readonly subscription = inject(SubscriptionStateService);
 
-  /** Mode abonnement : l'onglet Entrainement est cache (le solo gratuit le remplace). */
-  protected readonly tabs = computed(() =>
-    this.subscription.enabled() ? HOME_TABS.filter((tab) => tab.key !== 'entrainement') : HOME_TABS);
-  protected readonly active = signal<HomeTabKey>(DEFAULT_TAB);
-  /** Onglet affiche : un onglet cache (lien ancien) renvoie vers l'Actualite. */
-  protected readonly shown = computed<HomeTabKey>(() =>
-    this.tabs().some((tab) => tab.key === this.active()) ? this.active() : DEFAULT_TAB);
+  private readonly homeTabs = inject(HomeTabsService);
+
+  /**
+   * Onglets affiches : reglage du back-office (sinon valeurs par defaut). Mode abonnement :
+   * l'onglet Entrainement est cache (le solo gratuit le remplace). Toujours au moins un.
+   */
+  protected readonly tabs = computed<Tab[]>(() => {
+    const set = this.homeTabs.tabs()?.filter((tab): tab is Tab => isTab(tab.key))
+      ?? HOME_TABS.map((tab) => ({ key: tab.key, label: t(tab.label), icon: tab.icon }));
+    const kept = this.subscription.enabled() ? set.filter((tab) => tab.key !== 'entrainement') : set;
+    return kept.length ? kept : set.length ? set : [{ key: DEFAULT_TAB, label: t('Actualité'), icon: 'bell' }];
+  });
+  /** Onglet ouvert a l'arrivee : celui du back-office s'il est affiche, sinon le premier. */
+  private readonly home = computed<HomeTabKey>(() => {
+    const wanted = this.homeTabs.defaultTab();
+    const tabs = this.tabs();
+    return tabs.find((tab) => tab.key === wanted)?.key ?? tabs.find((tab) => tab.key === DEFAULT_TAB)?.key ?? tabs[0].key;
+  });
+  /** Onglet choisi ; null = onglet d'arrivee. */
+  protected readonly active = signal<HomeTabKey | null>(null);
+  /** Onglet affiche : un onglet cache (lien ancien) renvoie vers l'onglet d'arrivee. */
+  protected readonly shown = computed<HomeTabKey>(() => {
+    const active = this.active();
+    return active && this.tabs().some((tab) => tab.key === active) ? active : this.home();
+  });
 
   private readonly newsTab = viewChild(NewsTabComponent);
   private readonly groupTab = viewChild(GroupTabComponent);
@@ -244,6 +276,7 @@ export class HomePage {
   }
 
   ionViewWillEnter(): void {
+    void this.homeTabs.refresh();
     if (this.entered) {
       void this.reloadActive();
     }
@@ -293,13 +326,14 @@ export class HomePage {
     // Garde l'onglet dans l'URL sans empiler l'historique.
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { onglet: key === DEFAULT_TAB ? null : key },
+      queryParams: { onglet: key === this.home() ? null : key },
       replaceUrl: true,
     });
   }
 
   protected async refresh(event: RefresherCustomEvent): Promise<void> {
-    await Promise.all([this.reloadActive(), this.state.refreshWallet(), this.subscription.refresh()]);
+    await Promise.all([this.reloadActive(), this.state.refreshWallet(), this.subscription.refresh(),
+      this.homeTabs.refresh()]);
     await event.target.complete();
   }
 

@@ -95,7 +95,7 @@ const QUESTION_MS = 20_000;
                         class="btn3d choice"
                         [class.blue]="!answered() && (current.type !== 'TRUE_FALSE' || i === 0)"
                         [class.purple]="!answered() && current.type === 'TRUE_FALSE' && i === 1"
-                        [class.green]="answered() && c.id === current.correctChoiceId"
+                        [class.green]="answered() && (c.id === current.correctChoiceId || (c.id === current.chosenChoiceId && current.correct))"
                         [class.red]="answered() && c.id === current.chosenChoiceId && !current.correct"
                         [class.faded]="answered() && c.id !== current.correctChoiceId && c.id !== current.chosenChoiceId"
                         [disabled]="answered() || busy()"

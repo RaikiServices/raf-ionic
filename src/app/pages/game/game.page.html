@@ -10,6 +10,9 @@
           <span class="counter-label">{{ 'Question' | t }}</span>
           <span class="counter-value">{{ index() + 1 }}<small>/{{ total() }}</small></span>
         </div>
+        @if (streak() >= 2) {
+          <div class="streak" aria-hidden="true"><raf-icon name="flame" [size]="22" />{{ streak() }}</div>
+        }
         <div class="spacer"></div>
         <div class="timer" [class.warn]="timeRatio() <= 0.5" [class.hurry]="hurry()">
           <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -22,6 +25,19 @@
         <div class="spacer"></div>
       }
     </header>
+
+    <!-- Solo, juste / faux : halo vert ou rouge sur le bord de l'ecran -->
+    @if (verdict() !== null) {
+      <div class="verdict-glow" [class.good]="verdict() === true" [class.bad]="verdict() === false" aria-hidden="true"></div>
+    }
+    <!-- Pastille par question jouee : vert juste, rouge faux -->
+    @if (marks().length && (phase() === 'playing' || phase() === 'submitting')) {
+      <div class="marks" aria-hidden="true">
+        @for (m of marks(); track $index) {
+          <span class="mark" [class.good]="m === true" [class.bad]="m === false" [class.now]="$index === index() && m === null"></span>
+        }
+      </div>
+    }
 
     @switch (phase()) {
       @case ('loading') {
@@ -141,15 +157,20 @@
                 @for (c of current.choices; track c.id; let i = $index) {
                   <button
                     class="btn3d choice"
-                    [class.blue]="current.type !== 'TRUE_FALSE' || i === 0"
-                    [class.purple]="current.type === 'TRUE_FALSE' && i === 1"
-                    [class.gold]="picked() === c.id"
+                    [class.blue]="(current.type !== 'TRUE_FALSE' || i === 0) && !(picked() === c.id && verdict() !== null)"
+                    [class.purple]="current.type === 'TRUE_FALSE' && i === 1 && !(picked() === c.id && verdict() !== null)"
+                    [class.gold]="picked() === c.id && verdict() === null"
+                    [class.green]="picked() === c.id && verdict() === true"
+                    [class.red]="picked() === c.id && verdict() === false"
                     [class.pressed]="picked() === c.id"
                     [class.faded]="picked() !== null && picked() !== c.id"
                     type="button"
+                    [attr.data-choice]="c.id"
                     (click)="choose(c.id, $event)"
                   >
-                    @if (current.type !== 'TRUE_FALSE') {
+                    @if (picked() === c.id && verdict() !== null) {
+                      <raf-icon [name]="verdict() ? 'check' : 'cross'" [size]="26" />
+                    } @else if (current.type !== 'TRUE_FALSE') {
                       <span class="letter">{{ letters[i] }}</span>
                     }
                     @if (c.imageUrl; as img) {
@@ -162,6 +183,9 @@
 
               @if (missed()) {
                 <div class="saved missed visible"><raf-icon name="hourglass" [size]="22" /> {{ 'Temps écoulé' | t }}</div>
+              } @else if (verdict() !== null) {
+                <!-- Juste / faux : les couleurs parlent, pas de texte -->
+                <div class="saved"></div>
               } @else {
                 <div class="saved" [class.visible]="picked() !== null && picked() !== -1">
                   <raf-icon name="check" [size]="22" /> {{ 'Réponse enregistrée' | t }}
