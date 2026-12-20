@@ -60,7 +60,7 @@ import { TPipe, t } from '../../core/i18n';
               @if (u.emailVerified) {
                 <raf-icon name="check" [size]="26" />
               } @else {
-                <div class="actions-row">
+                <div class="actions-row one-per-line">
                   <button class="btn3d green" type="button" (click)="nav.navigateForward('/profil/email/code')">{{ 'Saisir le code' | t }}</button>
                   <button class="btn3d" type="button" [disabled]="resending()" (click)="resendEmail()">{{ 'Renvoyer' | t }}</button>
                   <button class="btn3d blue" type="button" (click)="nav.navigateForward('/profil/email')">{{ 'Corriger' | t }}</button>
@@ -226,6 +226,7 @@ import { TPipe, t } from '../../core/i18n';
     }
     .since { font-weight: 800; color: var(--raf-ink-soft); }
     .grow { flex: 1; min-width: 0; }
+    .actions-row.one-per-line { grid-template-columns: 1fr; }
     .row-title { overflow: hidden; text-overflow: ellipsis; }
     button.list-row {
       width: 100%;
